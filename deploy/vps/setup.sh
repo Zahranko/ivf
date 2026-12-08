@@ -9,7 +9,7 @@
 #
 #   printf '%s\n' '<db password>' | sudo bash setup.sh
 #
-# Before running: DNS A records ivf.alamalhospitaljo.com and ivfapi.alamalhospitaljo.com
+# Before running: DNS A records ivfportal.alamalhospitaljo.com and ivfapi.alamalhospitaljo.com
 # must point at this VPS (certbot proves the domain over HTTP).
 # Safe to re-run: every step checks before it changes anything.
 set -euo pipefail

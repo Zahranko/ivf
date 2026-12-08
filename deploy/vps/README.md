@@ -5,7 +5,7 @@ behind nginx, released blue/green by `nginny-deploy`:
 
 | | ivf-api | ivf-web |
 |---|---|---|
-| URL | https://ivfapi.alamalhospitaljo.com | https://ivf.alamalhospitaljo.com |
+| URL | https://ivfapi.alamalhospitaljo.com | https://ivfportal.alamalhospitaljo.com |
 | Image | `ghcr.io/zahranko/ivf-api` | `ghcr.io/zahranko/ivf-web` |
 | Ports (blue/green) | 5191 / 5192 | 5201 / 5202 |
 | Health | `/health/ready` (database included) | `/api/health` |
@@ -17,7 +17,7 @@ The web app calls the API by its public name, through nginx. It signs the visito
 
 ## First-time setup
 
-1. **DNS**: add A records `ivf` and `ivfapi` → `187.126.1.126` for `alamalhospitaljo.com`.
+1. **DNS**: add A records `ivfportal` and `ivfapi` → `187.126.1.126` for `alamalhospitaljo.com`.
 2. **GitHub secrets** (Settings → Secrets and variables → Actions → *Secrets*). The values are
    in `~/.ssh/ivf-secrets.txt` on the IT PC.
 
@@ -54,7 +54,7 @@ The web app calls the API by its public name, through nginx. It signs the visito
      dotnet IVF.Api.dll create-admin --username admin --name "IVF Admin"
    ```
 
-   Then sign in at https://ivf.alamalhospitaljo.com/staff/login and upload the consent PDF
+   Then sign in at https://ivfportal.alamalhospitaljo.com/staff/login and upload the consent PDF
    (Settings → General).
 
 ## Everyday use

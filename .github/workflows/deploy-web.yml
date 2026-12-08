@@ -19,7 +19,7 @@ concurrency:
 env:
   IMAGE: ghcr.io/zahranko/ivf-web
   APP: ivf-web
-  PUBLIC_URL: https://ivf.alamalhospitaljo.com
+  PUBLIC_URL: https://ivfportal.alamalhospitaljo.com
   VPS_HOST: 187.126.1.126
   VPS_HOST_KEY: "187.126.1.126 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJoeQxthadBslL2dG3FgwusrozZY89fb1BsJCcK5UMF7"
 
