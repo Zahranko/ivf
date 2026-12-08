@@ -32,6 +32,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // The Docker image runs .next/standalone/server.js (see Dockerfile).
+  output: "standalone",
   async headers() {
     return [
       // Patient files and sessions must never sit in a shared cache.

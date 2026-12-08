@@ -1,0 +1,4 @@
+# Server files are read by bash and nginx on Linux: always LF.
+deploy/** text eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf

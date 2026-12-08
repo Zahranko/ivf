@@ -1,0 +1,120 @@
+name: Deploy API to VPS
+
+# Builds backend/ into ghcr.io/zahranko/ivf-api and deploys that exact digest
+# to the Hostinger VPS with a blue/green switch (nginny-deploy): the new
+# container must answer /health/ready (database included) before nginx sends it
+# traffic; otherwise the running version keeps serving and this job fails.
+# Server side: deploy/vps (installed once with setup.sh).
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/deploy-api.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/deploy-api.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ivf-api
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/zahranko/ivf-api
+  APP: ivf-api
+  PUBLIC_URL: https://ivfapi.alamalhospitaljo.com
+  VPS_HOST: 187.126.1.126
+  # pinned VPS host key: the job refuses to talk to anything else
+  VPS_HOST_KEY: "187.126.1.126 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJoeQxthadBslL2dG3FgwusrozZY89fb1BsJCcK5UMF7"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Pull requests only prove the image builds; main pushes it.
+      - name: Build (and push on main)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=ivf-api
+          cache-to: type=gha,mode=max,scope=ivf-api
+
+  deploy:
+    needs: build
+    # Pushes deploy once the repository variable VPS_DEPLOY is "true" (set it after the VPS
+    # setup); "Run workflow" deploys regardless. Pull requests never deploy.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.VPS_DEPLOY == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      # The deploy key can only run "deploy|rollback|status ivf-api" on the VPS.
+      # Secrets and a short-lived registry token go over stdin, never the command line.
+      - name: Deploy (blue/green) over SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.IVF_API_DEPLOY_KEY }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DB: ${{ secrets.IVF_DB_CONNECTION_STRING }}
+          JWT: ${{ secrets.IVF_JWT_KEY }}
+          PROXY: ${{ secrets.IVF_PROXY_SECRET }}
+          WA_KEY: ${{ secrets.IVF_WHATSAPP_API_KEY }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          for v in DEPLOY_KEY DB JWT PROXY; do
+            [ -n "${!v}" ] || { echo "::error::A required secret is empty ($v): see deploy/vps/README.md"; exit 1; }
+          done
+          [ ${#JWT} -ge 64 ] || { echo "::error::IVF_JWT_KEY must be 64+ characters"; exit 1; }
+          [ ${#PROXY} -ge 32 ] || { echo "::error::IVF_PROXY_SECRET must be 32+ characters"; exit 1; }
+          [ -n "$WA_KEY" ] || echo "::warning::IVF_WHATSAPP_API_KEY is empty: patients can't receive sign-in codes"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -l -f ~/.ssh/deploy_key \
+            || { echo "::error::IVF_API_DEPLOY_KEY is not a valid private key: paste the whole ivf_api_github_deploy file (not the .pub)"; exit 1; }
+          printf '%s\n' "$VPS_HOST_KEY" > ~/.ssh/known_hosts
+          {
+            printf 'GHCR_USER=%s\n' "${{ github.actor }}"
+            printf 'GHCR_TOKEN=%s\n' "$GHCR_TOKEN"
+            printf 'ConnectionStrings__DefaultConnection=%s\n' "$DB"
+            printf 'JwtSettings__Key=%s\n' "$JWT"
+            printf 'ForwardedHeaders__ProxySecret=%s\n' "$PROXY"
+            printf 'WhatsApp__ApiKey=%s\n' "$WA_KEY"
+          } | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+                deployer@"$VPS_HOST" "deploy $APP ${IMAGE}@${DIGEST}"
+
+      - name: Check the public endpoint
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$PUBLIC_URL/health/ready" || true)
+            echo "attempt $i: $code"; [ "$code" = 200 ] && exit 0; sleep 5
+          done
+          echo "::error::$PUBLIC_URL/health/ready is not 200"; exit 1
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

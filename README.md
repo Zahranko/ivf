@@ -101,7 +101,10 @@ The type of each file is checked from its content, not its name.
 
 Files are only served through the API, to staff or to the patient who owns them. **Back up this folder together with the database.**
 
-## Production notes
+## Production
+
+Deployed to the hospital VPS by GitHub Actions: see [deploy/vps/README.md](deploy/vps/README.md).
+
 
 - Run the web app behind a reverse proxy, and set `API_PROXY_SECRET`/`ForwardedHeaders:ProxySecret` so the API trusts only the web app's forwarded client IP.
 - The web app must be served over HTTPS: camera access and the `Secure` cookies require it.
