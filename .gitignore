@@ -1,0 +1,13 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Patient uploads: identity videos, ID cards, signed consent. Never commit.
+backend/IVF.Api/App_Data/
+
+# Secrets
+appsettings.*.local.json
+.env
+.env*.local

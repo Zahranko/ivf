@@ -1,0 +1,203 @@
+/* ==========================================================================
+   IVF — design tokens
+   Al Amal hospital blue, made livelier with a warm apricot/coral accent that
+   stands for the "new life" side of the work. Neutrals are tinted toward the
+   brand hue (235). One motion curve for everything.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* Brand blue (Al Amal #0b517b / #1e7dab / #2aaade, in OKLCH) */
+  --blue-950: oklch(0.22 0.055 248);
+  --blue-900: oklch(0.28 0.07 246);
+  --blue-800: oklch(0.35 0.09 243);
+  --blue-700: oklch(0.43 0.105 240);
+  --blue-600: oklch(0.51 0.12 237);
+  --blue-500: oklch(0.59 0.125 233);
+  --sky-400: oklch(0.71 0.12 226);
+  --sky-300: oklch(0.81 0.08 226);
+  --sky-200: oklch(0.885 0.05 226);
+  --sky-100: oklch(0.94 0.026 228);
+  --sky-50: oklch(0.972 0.012 230);
+
+  /* Warm life accent — used sparingly: the current step, the celebration,
+     the one thing on a screen that should feel hopeful. */
+  --sun-500: oklch(0.79 0.14 68);
+  --sun-200: oklch(0.92 0.06 75);
+  --sun-100: oklch(0.96 0.03 78);
+  --coral-600: oklch(0.6 0.16 32);
+  --coral-500: oklch(0.68 0.15 35);
+  --coral-100: oklch(0.95 0.03 40);
+
+  /* Neutrals, tinted toward the brand hue */
+  --paper: oklch(0.982 0.006 230);
+  --surface: oklch(0.995 0.003 230);
+  --surface-2: oklch(0.968 0.008 232);
+  --line: oklch(0.905 0.012 234);
+  --line-strong: oklch(0.84 0.018 236);
+  --ink: oklch(0.25 0.04 246);
+  --ink-2: oklch(0.43 0.03 242);
+  --ink-3: oklch(0.56 0.022 240);
+
+  /* States */
+  --ok: oklch(0.5 0.11 158);
+  --ok-bg: oklch(0.955 0.03 160);
+  --warn: oklch(0.55 0.12 65);
+  --warn-bg: oklch(0.96 0.04 80);
+  --danger: oklch(0.53 0.17 27);
+  --danger-bg: oklch(0.955 0.025 25);
+  --info: var(--blue-600);
+  --info-bg: var(--sky-100);
+
+  /* Space (4pt) */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  /* Radius: surfaces 18 / controls 12 / pills full */
+  --r-surface: 18px;
+  --r-control: 12px;
+  --r-pill: 999px;
+
+  /* Shadow: tinted, layered, never grey */
+  --sh-1: 0 1px 2px oklch(0.35 0.08 243 / 0.06);
+  --sh-2: 0 1px 2px oklch(0.35 0.08 243 / 0.05), 0 8px 24px -10px oklch(0.35 0.08 243 / 0.18);
+  --sh-3: 0 2px 6px oklch(0.35 0.08 243 / 0.06), 0 24px 56px -18px oklch(0.35 0.08 243 / 0.32);
+
+  /* Motion: one curve (a strong ease-out), three durations */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 160ms;
+  --t-base: 220ms;
+  --t-slow: 420ms;
+
+  --focus: 0 0 0 3px var(--surface), 0 0 0 5px var(--sky-400);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { font-family: var(--font-display), var(--font-body), sans-serif; font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+img, video { max-width: 100%; display: block; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--blue-600); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:focus-visible { outline: none; box-shadow: var(--focus); }
+::selection { background: var(--sky-200); color: var(--blue-950); }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  --btn-bg: var(--surface);
+  --btn-fg: var(--ink);
+  --btn-br: var(--line-strong);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  min-height: 44px; padding: 0 var(--space-lg);
+  border-radius: var(--r-control); border: 1px solid var(--btn-br);
+  background: var(--btn-bg); color: var(--btn-fg);
+  font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { --btn-br: var(--ink-3); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-primary { --btn-bg: var(--blue-700); --btn-fg: oklch(0.99 0.005 230); --btn-br: var(--blue-700); box-shadow: 0 1px 0 oklch(1 0 0 / 0.15) inset, var(--sh-1); }
+.btn-primary:hover { --btn-bg: var(--blue-800); --btn-br: var(--blue-800); }
+.btn-warm { --btn-bg: var(--coral-600); --btn-fg: oklch(0.99 0.01 40); --btn-br: var(--coral-600); }
+.btn-warm:hover { --btn-bg: oklch(0.55 0.16 30); --btn-br: oklch(0.55 0.16 30); }
+.btn-ghost { --btn-bg: transparent; --btn-br: transparent; color: var(--ink-2); }
+.btn-ghost:hover { --btn-bg: var(--surface-2); --btn-br: transparent; color: var(--ink); }
+.btn-danger { --btn-fg: var(--danger); --btn-br: oklch(0.85 0.06 25); }
+.btn-danger:hover { --btn-bg: var(--danger-bg); --btn-br: var(--danger); }
+.btn-sm { min-height: 34px; padding: 0 var(--space-sm); font-size: 0.875rem; border-radius: 10px; }
+.btn-block { width: 100%; }
+
+.spinner {
+  width: 1.05em; height: 1.05em; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Fields ---------- */
+.field { display: grid; gap: var(--space-xs); }
+.field-label { font-size: 0.875rem; font-weight: 500; color: var(--ink-2); }
+.field-hint { font-size: 0.8125rem; color: var(--ink-3); }
+.input {
+  width: 100%; min-height: 48px; padding: 0 var(--space-md);
+  border: 1px solid var(--line-strong); border-radius: var(--r-control);
+  background: var(--surface);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+textarea.input { padding: var(--space-sm) var(--space-md); min-height: 96px; resize: vertical; line-height: 1.5; }
+select.input { appearance: none; padding-inline-end: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23566b80' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+[dir="rtl"] select.input { background-position: left 16px center; }
+.input:hover { border-color: var(--ink-3); }
+.input:focus { outline: none; border-color: var(--blue-500); box-shadow: 0 0 0 4px oklch(0.71 0.12 226 / 0.22); }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.input::placeholder { color: var(--ink-3); opacity: 0.8; }
+
+/* ---------- Messages ---------- */
+.notice {
+  display: flex; gap: var(--space-sm); align-items: flex-start;
+  padding: var(--space-sm) var(--space-md); border-radius: var(--r-control);
+  font-size: 0.9375rem; line-height: 1.5;
+  background: var(--info-bg); color: var(--blue-900);
+}
+.notice svg { flex: none; margin-top: 3px; }
+.notice-error { background: var(--danger-bg); color: oklch(0.42 0.14 27); }
+.notice-ok { background: var(--ok-bg); color: oklch(0.38 0.09 158); }
+.notice-warm { background: var(--sun-100); color: oklch(0.42 0.09 60); }
+
+/* ---------- Status pills ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 10px 2px 8px; border-radius: var(--r-pill);
+  font-size: 0.8125rem; font-weight: 500; white-space: nowrap;
+  background: var(--surface-2); color: var(--ink-2);
+}
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.85; }
+.pill[data-status="Draft"] { background: var(--surface-2); color: var(--ink-3); }
+.pill[data-status="Submitted"] { background: var(--sun-100); color: oklch(0.5 0.11 62); }
+.pill[data-status="UnderReview"] { background: var(--sky-100); color: var(--blue-600); }
+.pill[data-status="Approved"] { background: var(--ok-bg); color: var(--ok); }
+.pill[data-status="Rejected"] { background: var(--danger-bg); color: var(--danger); }
+.pill[data-status="NeedsChanges"] { background: var(--coral-100); color: var(--coral-600); }
+
+/* Entrance used across the app: rise + fade, once. */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.rise { animation: rise var(--t-slow) var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* A spinner is status, not decoration: it keeps turning, just slower. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+}

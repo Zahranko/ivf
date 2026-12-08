@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="IVF.Api/IVF.Api.csproj" />
+  <Project Path="IVF.Application/IVF.Application.csproj" />
+  <Project Path="IVF.Domain/IVF.Domain.csproj" />
+  <Project Path="IVF.Infrastructure/IVF.Infrastructure.csproj" />
+</Solution>
