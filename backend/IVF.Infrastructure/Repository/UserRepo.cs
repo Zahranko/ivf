@@ -30,9 +30,10 @@ public class UserRepo(AppDbContext db, UserManager<User> users) : IUserRepo
         return db.Users.AnyAsync(u => u.NormalizedUserName == normalized && (excludeId == null || u.Id != excludeId));
     }
 
-    public async Task<string?> CreateAsync(User user, string password, string role)
+    public async Task<string?> CreateAsync(User user, string? password, string role)
     {
-        var created = await users.CreateAsync(user, password);
+        // null = an account with no password (patients: WhatsApp code only)
+        var created = password == null ? await users.CreateAsync(user) : await users.CreateAsync(user, password);
         if (!created.Succeeded) return Errors(created);
         var added = await users.AddToRoleAsync(user, role);
         return added.Succeeded ? null : Errors(added);

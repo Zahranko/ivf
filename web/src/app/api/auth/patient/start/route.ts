@@ -6,18 +6,17 @@ import { readBody, relayError } from "@/lib/auth-route";
 import { DEVICE_COOKIE, DEVICE_MAX_AGE } from "@/lib/constants";
 import { crossSiteRefusal } from "@/lib/same-origin";
 
-const DOWN = "تعذّر الاتصال بالخدمة. حاول مرة أخرى بعد قليل.";
+const DOWN = "ØªØ¹Ø°ÙØ± Ø§ÙØ§ØªØµØ§Ù Ø¨Ø§ÙØ®Ø¯ÙØ©. Ø­Ø§ÙÙ ÙØ±Ø© Ø£Ø®Ø±Ù Ø¨Ø¹Ø¯ ÙÙÙÙ.";
 
-// Step 1 of patient sign-in. Mints this browser's device id if it has none:
+// Step 1 of patient sign-in (passwordless: the phone number only). Mints this browser's device id if it has none:
 // the API ties the account to the first device that completes the code step.
 export async function POST(request: Request) {
   const refused = crossSiteRefusal(request);
   if (refused) return refused;
 
-  const body = await readBody<{ phone: string; password: string }>(request);
+  const body = await readBody<{ phone: string }>(request);
   const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-  if (!phone || !password) return NextResponse.json({ message: "أدخل رقم الهاتف وكلمة المرور." }, { status: 400 });
+  if (!phone) return NextResponse.json({ message: "أدخل رقم الهاتف." }, { status: 400 });
 
   const store = await cookies();
   let deviceId = store.get(DEVICE_COOKIE)?.value;
@@ -36,7 +35,6 @@ export async function POST(request: Request) {
   try {
     const res = await postAnonymous("/api/patient-auth/start", {
       phone,
-      password,
       deviceId,
       userAgent: request.headers.get("user-agent")?.slice(0, 400),
     });

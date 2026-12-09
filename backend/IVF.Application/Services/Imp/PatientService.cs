@@ -52,13 +52,13 @@ public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshToke
         if (!actor.CanManagePatients) return Forbidden();
         var phone = PhoneNumbers.Normalize(dto.Phone);
         if (phone == null) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, "Enter a valid mobile number (07XXXXXXXX or with the country code).");
-        if (!PasswordRules.IsAcceptable(dto.Password)) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, "Use at least 8 characters with letters and numbers.");
         if (await patients.PhoneExistsAsync(phone) || await users.UserNameExistsAsync(phone))
             return ServiceResult<PatientDetailDto>.Fail(ResultKind.Conflict, "A patient with this number already exists.");
 
         var now = AppClock.Now;
         var user = new User { UserName = phone, PhoneNumber = phone, FullName = phone, IsActive = true, CreatedAt = now, LockoutEnabled = true };
-        var error = await users.CreateAsync(user, dto.Password, AppRoles.Patient);
+        // No password: patients sign in with their phone and a WhatsApp code.
+        var error = await users.CreateAsync(user, null, AppRoles.Patient);
         if (error != null) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, error);
 
         var patient = new Patient
@@ -69,7 +69,7 @@ public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshToke
         await patients.AddAsync(patient);
         await patients.AddHistoryAsync(History(patient, "Created", null, actor));
         await patients.SaveChangesAsync();
-        return await Reload(patient.Id, "Patient created. Share the number and password with them.");
+        return await Reload(patient.Id, "Patient created. Send them the sign-in link on WhatsApp.");
     }
 
     public async Task<ServiceResult<PatientDetailDto>> SetStatusAsync(int id, SetStatusDto dto, Actor actor)
@@ -134,20 +134,6 @@ public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshToke
         return await Reload(id, "Device unlinked. The patient's next sign-in links their new device.");
     }
 
-    public async Task<ServiceResult<PatientDetailDto>> ResetPasswordAsync(int id, string newPassword, Actor actor)
-    {
-        if (!actor.CanManagePatients) return Forbidden();
-        if (!PasswordRules.IsAcceptable(newPassword)) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, "Use at least 8 characters with letters and numbers.");
-        var p = await patients.GetByIdAsync(id);
-        if (p == null) return NotFound();
-        var error = await users.ResetPasswordAsync(p.User, newPassword);
-        if (error != null) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, error);
-        await patients.AddHistoryAsync(History(p, "PasswordReset", null, actor));
-        await patients.SaveChangesAsync();
-        await refreshTokens.RevokeAllForUserAsync(p.UserId);
-        return await Reload(id, "Password reset.");
-    }
-
     public async Task<ServiceResult<PatientDetailDto>> SetActiveAsync(int id, bool isActive, Actor actor)
     {
         if (!actor.CanManagePatients) return Forbidden();
@@ -182,7 +168,7 @@ public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshToke
         p.Id, p.Phone, p.FirstName, p.LastName, p.PartnerName, p.BirthDate, Age(p.BirthDate),
         p.ProcedureId, p.Procedure?.NameAr, p.RequestTypeId, p.RequestType?.NameAr,
         p.Status, p.Step, p.CreatedAt, p.SubmittedAt, p.ReviewedAt,
-        p.StaffNote, p.MessageToPatient, p.User.IsActive, p.User.LockoutEnd > DateTimeOffset.UtcNow,
+        p.StaffNote, p.MessageToPatient, p.User.IsActive,
         p.DeviceHash != null, p.DeviceBoundAt, p.DeviceLabel,
         p.Files.Where(f => f.ReplacedAt == null).OrderBy(f => f.Kind)
             .Select(f => new PatientFileDto(f.Id, f.Kind, f.OriginalName, f.ContentType, f.SizeBytes, f.UploadedAt)).ToList(),

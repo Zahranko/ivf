@@ -23,7 +23,6 @@ public interface IPatientService
     Task<ServiceResult<PatientDetailDto>> SetStatusAsync(int id, SetStatusDto dto, Actor actor);
     Task<ServiceResult<PatientDetailDto>> SetStaffNoteAsync(int id, string? note, Actor actor);
     Task<ServiceResult<PatientDetailDto>> ResetDeviceAsync(int id, Actor actor);
-    Task<ServiceResult<PatientDetailDto>> ResetPasswordAsync(int id, string newPassword, Actor actor);
     Task<ServiceResult<PatientDetailDto>> SetActiveAsync(int id, bool isActive, Actor actor);
     Task<ServiceResult<FileStreamResult>> OpenFileAsync(int patientId, int fileId);
 }

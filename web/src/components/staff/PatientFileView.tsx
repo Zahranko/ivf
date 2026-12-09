@@ -8,7 +8,7 @@ import { copyText, useToast } from "@/components/staff/Toast";
 import { ClientFetchError, fetchJson } from "@/lib/client-fetch";
 import { FILE_LABEL, formatBytes, formatDate, formatDateTime, formatPhone, fullName, localPhone, STATUS_LABEL, STEP_INDEX } from "@/lib/format";
 import { canManagePatients, type Role } from "@/lib/jwt";
-import { generatePassword, loginMessage } from "@/lib/passwords";
+import { loginMessage } from "@/lib/passwords";
 import type { FileKind, PatientDetail, PatientFile, RequestStatus } from "@/lib/types";
 
 const REVIEW: { status: RequestStatus; label: string; color: string }[] = [
@@ -338,7 +338,6 @@ function NoteCard({ p, onDone }: { p: PatientDetail; onDone: (p: PatientDetail, 
 function AccountCard({ p, onDone, onCopied }: { p: PatientDetail; onDone: (p: PatientDetail, m: string) => void; onCopied: (m: string) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [newPassword, setNewPassword] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
 
   async function act(key: string, path: string, method: string, json: unknown, message: string) {
@@ -354,11 +353,6 @@ function AccountCard({ p, onDone, onCopied }: { p: PatientDetail; onDone: (p: Pa
     } finally {
       setBusy(null);
     }
-  }
-
-  async function resetPassword() {
-    const pw = generatePassword();
-    if (await act("password", "reset-password", "POST", { newPassword: pw }, "Password reset")) setNewPassword(pw);
   }
 
   return (
@@ -399,47 +393,23 @@ function AccountCard({ p, onDone, onCopied }: { p: PatientDetail; onDone: (p: Pa
 
         <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: 0 }} />
 
-        {newPassword ? (
-          <div className="creds" style={{ padding: "var(--space-md)" }}>
-            <span>
-              New password: <b style={{ fontVariantNumeric: "tabular-nums" }}>{newPassword}</b>
-            </span>
-            <button
-              className="btn btn-sm btn-primary"
-              style={{ justifySelf: "start" }}
-              onClick={async () => onCopied((await copyText(loginMessage(window.location.origin, localPhone(p.phone), newPassword))) ? "Message copied" : "Couldn't copy")}
-            >
-              <Icon name="copy" size={16} /> Copy WhatsApp message
-            </button>
-          </div>
-        ) : confirm === "password" ? (
-          <div className="notice notice-warm" style={{ display: "grid", gap: 8 }}>
-            <span>Give the patient a new password? Their current one stops working.</span>
-            <span style={{ display: "flex", gap: 8 }}>
-              <button className="btn btn-sm btn-warm" disabled={busy === "password"} onClick={resetPassword}>
-                {busy === "password" && <span className="spinner" aria-hidden />} Reset password
-              </button>
-              <button className="btn btn-sm btn-ghost" onClick={() => setConfirm(null)}>
-                Cancel
-              </button>
-            </span>
-          </div>
-        ) : (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn btn-sm" onClick={() => setConfirm("password")}>
-              <Icon name="key" size={16} /> Reset password
-            </button>
-            <button
+        <p className="muted" style={{ fontSize: "0.875rem" }}>No password: they sign in with this number and a code sent to it on WhatsApp.</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            className="btn btn-sm"
+            onClick={async () => onCopied((await copyText(loginMessage(window.location.origin, localPhone(p.phone)))) ? "Sign-in message copied" : "Couldn't copy")}
+          >
+            <Icon name="copy" size={16} /> Copy sign-in message
+          </button>
+          <button
               className={p.isActive ? "btn btn-sm btn-danger" : "btn btn-sm"}
               disabled={busy === "active"}
               onClick={() => act("active", "active", "PUT", { isActive: !p.isActive }, p.isActive ? "Account disabled" : "Account enabled")}
             >
               {busy === "active" && <span className="spinner" aria-hidden />}
               {p.isActive ? "Disable account" : "Enable account"}
-            </button>
-          </div>
-        )}
-        {p.isLockedOut && <p className="field-hint">Locked for 15 minutes after wrong passwords. A password reset unlocks it.</p>}
+          </button>
+        </div>
         <ErrorLine error={error} />
       </div>
     </section>

@@ -9,10 +9,10 @@ import type { OtpChallenge } from "@/lib/types";
 
 const DOWN = "تعذّر الاتصال بالخدمة. حاول مرة أخرى بعد قليل.";
 
-type Stage = { kind: "password" } | { kind: "code"; challenge: OtpChallenge } | { kind: "device" };
+type Stage = { kind: "phone" } | { kind: "code"; challenge: OtpChallenge } | { kind: "device" };
 
 export function PatientLogin({ reason }: { reason: string | null }) {
-  const [stage, setStage] = useState<Stage>({ kind: "password" });
+  const [stage, setStage] = useState<Stage>({ kind: "phone" });
   const [deviceMessage, setDeviceMessage] = useState("");
 
   return (
@@ -22,8 +22,8 @@ export function PatientLogin({ reason }: { reason: string | null }) {
       </header>
 
       <div className="p-login">
-        {stage.kind === "password" && (
-          <PasswordStep
+        {stage.kind === "phone" && (
+          <PhoneStep
             reason={reason}
             onCode={(challenge) => setStage({ kind: "code", challenge })}
             onDevice={(m) => {
@@ -36,14 +36,14 @@ export function PatientLogin({ reason }: { reason: string | null }) {
           <CodeStep
             key={stage.challenge.challengeId}
             challenge={stage.challenge}
-            onBack={() => setStage({ kind: "password" })}
+            onBack={() => setStage({ kind: "phone" })}
             onDevice={(m) => {
               setDeviceMessage(m);
               setStage({ kind: "device" });
             }}
           />
         )}
-        {stage.kind === "device" && <DeviceLocked message={deviceMessage} onBack={() => setStage({ kind: "password" })} />}
+        {stage.kind === "device" && <DeviceLocked message={deviceMessage} onBack={() => setStage({ kind: "phone" })} />}
 
         <p className="p-foot">
           <Link href="/staff/login" lang="en" dir="ltr">
@@ -68,10 +68,10 @@ export function Brand() {
   );
 }
 
-function PasswordStep({ reason, onCode, onDevice }: { reason: string | null; onCode: (c: OtpChallenge) => void; onDevice: (m: string) => void }) {
+// Passwordless: the number, then the WhatsApp code. Any valid number moves on
+// to the code step (the API never says whether a number is registered).
+function PhoneStep({ reason, onCode, onDevice }: { reason: string | null; onCode: (c: OtpChallenge) => void; onDevice: (m: string) => void }) {
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(
     reason === "expired" ? "انتهت الجلسة. سجّل الدخول مرة أخرى." : reason === "unavailable" ? DOWN : null,
@@ -83,7 +83,7 @@ function PasswordStep({ reason, onCode, onDevice }: { reason: string | null; onC
     setError(null);
     setBusy(true);
     try {
-      const challenge = await fetchJson<OtpChallenge>("/api/auth/patient/start", { method: "POST", json: { phone, password } }, DOWN);
+      const challenge = await fetchJson<OtpChallenge>("/api/auth/patient/start", { method: "POST", json: { phone } }, DOWN);
       onCode(challenge);
     } catch (err) {
       const e2 = err as ClientFetchError;
@@ -98,7 +98,7 @@ function PasswordStep({ reason, onCode, onDevice }: { reason: string | null; onC
       <div className="p-hero">
         <Cells size={132} />
         <h1>أهلاً بكم، رحلتكم تبدأ من هنا</h1>
-        <p>سجّلوا الدخول برقم الهاتف وكلمة المرور التي أعطاكم إياها فريق أطفال الأنابيب.</p>
+        <p>أدخلوا رقم الهاتف المسجّل لدى فريق أطفال الأنابيب، وسنرسل لكم رمز دخول على واتساب.</p>
       </div>
 
       <form className="p-card p-form" onSubmit={submit} noValidate>
@@ -114,24 +114,8 @@ function PasswordStep({ reason, onCode, onDevice }: { reason: string | null; onC
             onChange={(e) => setPhone(e.target.value)}
             required
             dir="ltr"
+            autoFocus
           />
-        </label>
-        <label className="field">
-          <span className="field-label">كلمة المرور</span>
-          <span className="p-pass">
-            <input
-              className="input p-ltr"
-              type={show ? "text" : "password"}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              dir="ltr"
-            />
-            <button type="button" className="p-icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}>
-              <Icon name={show ? "eyeOff" : "eye"} />
-            </button>
-          </span>
         </label>
 
         {error && (
@@ -141,9 +125,9 @@ function PasswordStep({ reason, onCode, onDevice }: { reason: string | null; onC
           </p>
         )}
 
-        <button className="btn btn-primary btn-block p-submit" disabled={busy || !phone.trim() || !password}>
+        <button className="btn btn-primary btn-block p-submit" disabled={busy || !phone.trim()}>
           {busy ? <span className="spinner" aria-hidden /> : null}
-          {busy ? "جارٍ إرسال الرمز…" : "متابعة"}
+          {busy ? "جارٍ إرسال الرمز…" : "أرسلوا لي الرمز"}
         </button>
 
         <p className="p-fineprint">
@@ -229,7 +213,7 @@ function CodeStep({ challenge, onBack, onDevice }: { challenge: OtpChallenge; on
         <div className="otp-sent">
           <b>أدخلوا رمز التحقق</b>
           <span>
-            أرسلنا رمزاً من 6 أرقام إلى واتساب على الرقم <bdi dir="ltr">{current.maskedPhone}</bdi>
+            إذا كان الرقم <bdi dir="ltr">{current.maskedPhone}</bdi> مسجّلاً لدى الفريق، سيصله رمز من 6 أرقام على واتساب خلال لحظات.
           </span>
         </div>
       </div>

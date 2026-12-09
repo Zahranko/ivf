@@ -19,6 +19,7 @@ public interface IPatientRepo
     Task<Patient?> GetByIdAsync(int id);
     Task<Patient?> GetByUserIdAsync(string userId, bool withFiles = false);
     Task<bool> PhoneExistsAsync(string phone);
+    Task<Patient?> GetByPhoneAsync(string phone);
 
     Task AddAsync(Patient patient);
     Task AddFileAsync(PatientFile file);

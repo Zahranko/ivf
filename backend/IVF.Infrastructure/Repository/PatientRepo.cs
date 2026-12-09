@@ -59,6 +59,7 @@ public class PatientRepo(AppDbContext db) : IPatientRepo
     }
 
     public Task<bool> PhoneExistsAsync(string phone) => db.Patients.AnyAsync(p => p.Phone == phone);
+    public Task<Patient?> GetByPhoneAsync(string phone) => db.Patients.FirstOrDefaultAsync(p => p.Phone == phone);
 
     public async Task AddAsync(Patient patient) => await db.Patients.AddAsync(patient);
     public async Task AddFileAsync(PatientFile file) => await db.PatientFiles.AddAsync(file);

@@ -114,7 +114,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {q
                 ? "Search by first name, family name, partner name or at least 3 digits of the phone number."
                 : canManagePatients(session.role)
-                  ? "Create a patient with their phone number and a password. They sign in, verify on WhatsApp and fill in their request from their phone."
+                  ? "Create a patient with just their phone number. They sign in with a WhatsApp code and fill in their request from their phone."
                   : "Patients appear here once a manager creates their account."}
             </p>
           </div>

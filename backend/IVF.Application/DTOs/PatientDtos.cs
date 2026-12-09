@@ -5,7 +5,6 @@ namespace IVF.Application.DTOs;
 
 public record CreatePatientDto(
     [Required, MaxLength(30)] string Phone,
-    [Required, MinLength(8), MaxLength(128)] string Password,
     [MaxLength(2000)] string? StaffNote);
 
 public record PatientListItemDto(
@@ -27,7 +26,7 @@ public record PatientDetailDto(
     int Id, string Phone, string? FirstName, string? LastName, string? PartnerName, DateOnly? BirthDate, int? Age,
     int? ProcedureId, string? Procedure, int? RequestTypeId, string? RequestType,
     RequestStatus Status, JourneyStep Step, DateTime CreatedAt, DateTime? SubmittedAt, DateTime? ReviewedAt,
-    string? StaffNote, string? MessageToPatient, bool IsActive, bool IsLockedOut,
+    string? StaffNote, string? MessageToPatient, bool IsActive,
     bool DeviceBound, DateTime? DeviceBoundAt, string? DeviceLabel,
     List<PatientFileDto> Files, List<PatientHistoryDto> History);
 

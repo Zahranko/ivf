@@ -39,10 +39,6 @@ public class PatientsController(IPatientService patients) : ApiControllerBase
     [Authorize(Roles = AppRoles.AdminOrManager)]
     public async Task<IActionResult> ResetDevice(int id) => From(await patients.ResetDeviceAsync(id, Actor));
 
-    [HttpPost("{id:int}/reset-password")]
-    [Authorize(Roles = AppRoles.AdminOrManager)]
-    public async Task<IActionResult> ResetPassword(int id, ResetPasswordDto dto) => From(await patients.ResetPasswordAsync(id, dto.NewPassword, Actor));
-
     [HttpPut("{id:int}/active")]
     [Authorize(Roles = AppRoles.AdminOrManager)]
     public async Task<IActionResult> SetActive(int id, SetActiveDto dto) => From(await patients.SetActiveAsync(id, dto.IsActive, Actor));

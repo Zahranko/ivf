@@ -12,7 +12,6 @@ public record TokenPairDto(string Token, string RefreshToken, int ExpiresInSecon
 // cookie) and passed through; the API only ever stores its hash.
 public record PatientLoginDto(
     [Required, MaxLength(30)] string Phone,
-    [Required, MaxLength(128)] string Password,
     [Required, MinLength(32), MaxLength(128)] string DeviceId,
     [MaxLength(400)] string? UserAgent);
 

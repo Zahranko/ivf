@@ -47,9 +47,6 @@
 .p-form .input { min-height: 54px; font-size: 1.0625rem; border-radius: 14px; }
 .p-ltr { direction: ltr; text-align: end; }
 [dir="rtl"] .p-ltr { text-align: right; }
-.p-pass { position: relative; }
-.p-pass .input { padding-inline-end: 52px; }
-.p-pass button { position: absolute; inset-block: 5px; inset-inline-end: 5px; }
 .p-submit { min-height: 56px; font-size: 1.0625rem; border-radius: 14px; }
 .p-fineprint { display: flex; gap: var(--space-xs); align-items: flex-start; font-size: 0.875rem; color: var(--ink-3); line-height: 1.5; }
 .p-fineprint svg { flex: none; margin-top: 2px; color: var(--blue-500); }

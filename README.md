@@ -15,13 +15,13 @@ The team reviews it and replies on WhatsApp.
 | Role | Can |
 |---|---|
 | Admin | Everything: staff users, the managed lists (procedures, request types), general settings, the consent PDF |
-| Manager | Create patients, review requests, manage patient accounts (reset device or password, disable) |
+| Manager | Create patients, review requests, manage patient accounts (move to a new device, disable) |
 | Employee | View patients and review requests |
 | Patient | Their own journey only |
 
 ## Patient journey
 
-1. **Sign-in**: the patient enters their phone and password, then a 6-digit code sent on WhatsApp. The code is asked for at every sign-in.
+1. **Sign-in (passwordless)**: the patient enters their phone number and a 6-digit code sent to it on WhatsApp, at every sign-in. Staff create the account with the number only. The sign-in page answers the same way for any number, so it never reveals who is a patient (unregistered numbers get a decoy code step that never succeeds). Template: [deploy/whatsapp/ivf_login_code.md](deploy/whatsapp/ivf_login_code.md).
 2. **Profile**: first and last name, partner name, birth date, procedure and request type (the last two come from the admin's lists).
 3. **Video**: an identity video of at most 30 seconds, recorded live in the browser. Where live recording isn't available, it falls back to the phone's camera app.
 4. **Documents**: an ID card photo, plus proof of residence or the marriage contract.
@@ -36,7 +36,7 @@ WhatsApp platform inbox.
 ### One device per patient
 
 The patient's first successful sign-in links that browser. After that, a sign-in from any other device is
-refused, even with the right password and code. The device is identified by a random id in an HttpOnly cookie
+refused, even with the right code (the refusal is shown only after the code, so only to whoever holds that phone). The device is identified by a random id in an HttpOnly cookie
 (`ivf_device`); the API stores only its hash.
 
 - **Changing phone, clearing the browser's data, or switching browser all count as a new device.** Staff then use
@@ -80,7 +80,7 @@ Codes are sent through the WhatsApp platform (`POST {WhatsApp:BaseUrl}/api/v1/me
 It needs two things:
 
 - An API key for this app, in `WhatsApp:ApiKey` (put it in user-secrets or an environment variable, never in `appsettings.json`).
-- An approved **authentication** template named `ivf_login_code` (language `ar`), with the code as body variable 1 and
+- An approved **authentication** template named `ivf_login_code` (ready to submit: `deploy/whatsapp/ivf_login_code.md`) (language `ar`), with the code as body variable 1 and
   a copy-code button. You can change the name and language with `WhatsApp:OtpTemplate` and `WhatsApp:OtpLanguage`.
 
 **In Development without an API key**, the code is shown on the sign-in screen and written to the API log.

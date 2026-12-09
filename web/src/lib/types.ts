@@ -82,7 +82,6 @@ export type PatientDetail = {
   staffNote: string | null;
   messageToPatient: string | null;
   isActive: boolean;
-  isLockedOut: boolean;
   deviceBound: boolean;
   deviceBoundAt: string | null;
   deviceLabel: string | null;

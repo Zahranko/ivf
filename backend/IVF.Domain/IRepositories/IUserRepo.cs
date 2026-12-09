@@ -8,7 +8,7 @@ public interface IUserRepo
     Task<User?> GetByIdAsync(string id);
     Task<bool> UserNameExistsAsync(string userName, string? excludeId = null);
     // Identity's own errors folded into one message, or null on success.
-    Task<string?> CreateAsync(User user, string password, string role);
+    Task<string?> CreateAsync(User user, string? password, string role);
     Task<string?> UpdateAsync(User user);
     Task<string?> SetRoleAsync(User user, string role);
     Task<string?> ResetPasswordAsync(User user, string newPassword);

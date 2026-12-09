@@ -57,6 +57,8 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<SessionIssuer>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPatientAuthService, PatientAuthService>();
+// decoy sign-in challenges for numbers that aren't patients (PatientAuthService)
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IJourneyService, JourneyService>();
