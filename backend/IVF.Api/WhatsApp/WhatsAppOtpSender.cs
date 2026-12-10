@@ -25,7 +25,7 @@ public sealed class WhatsAppOtpSender : IOtpSender
     {
         _http = http;
         _logger = logger;
-        _template = config["WhatsApp:OtpTemplate"] ?? "ivf_login_code";
+        _template = config["WhatsApp:OtpTemplate"] ?? "otp";
         _language = config["WhatsApp:OtpLanguage"] ?? "ar";
         _codeButton = config.GetValue("WhatsApp:OtpCodeButton", true);
         // Trimmed: a secret pasted with a trailing newline is an invalid header.

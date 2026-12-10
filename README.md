@@ -80,7 +80,7 @@ Codes are sent through the WhatsApp platform (`POST {WhatsApp:BaseUrl}/api/v1/me
 It needs two things:
 
 - An API key for this app, in `WhatsApp:ApiKey` (put it in user-secrets or an environment variable, never in `appsettings.json`).
-- An approved **authentication** template named `ivf_login_code` (ready to submit: `deploy/whatsapp/ivf_login_code.md`) (language `ar`), with the code as body variable 1 and
+- An approved **authentication** template named `otp` (submitted from `deploy/whatsapp/ivf_login_code.md`; the name is `WhatsApp:OtpTemplate`) (language `ar`), with the code as body variable 1 and
   a copy-code button. You can change the name and language with `WhatsApp:OtpTemplate` and `WhatsApp:OtpLanguage`.
 
 **In Development without an API key**, the code is shown on the sign-in screen and written to the API log.
