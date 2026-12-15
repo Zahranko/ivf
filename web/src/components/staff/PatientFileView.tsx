@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { detailsComplete, PatientDetailsFields, type DetailsForm } from "@/components/staff/PatientDetailsFields";
 import { copyText, useToast } from "@/components/staff/Toast";
 import { ClientFetchError, fetchJson } from "@/lib/client-fetch";
-import { FILE_LABEL, formatBytes, formatDate, formatDateTime, formatPhone, fullName, localPhone, STATUS_LABEL, STEP_INDEX } from "@/lib/format";
+import { FILE_LABEL, formatBytes, formatDate, formatDateTime, formatPhone, fullName, localPhone, STATUS_LABEL, stepText } from "@/lib/format";
 import { canManagePatients, type Role } from "@/lib/jwt";
 import { loginMessage } from "@/lib/passwords";
-import type { FileKind, PatientDetail, PatientFile, RequestStatus } from "@/lib/types";
+import type { FileKind, Lookup, PatientDetail, PatientFile, RequestStatus } from "@/lib/types";
 
 const REVIEW: { status: RequestStatus; label: string; color: string }[] = [
   { status: "UnderReview", label: "Under review", color: "var(--sky-400)" },
@@ -28,6 +29,7 @@ const HISTORY_LABEL: Record<string, string> = {
   Disabled: "Account disabled",
   Enabled: "Account enabled",
   NoteUpdated: "Internal note updated",
+  DetailsUpdated: "Details updated",
 };
 
 function historyLabel(action: string) {
@@ -35,7 +37,9 @@ function historyLabel(action: string) {
   return HISTORY_LABEL[action] ?? action;
 }
 
-export function PatientFileView({ initial, role, inboxUrl }: { initial: PatientDetail; role: Role; inboxUrl: string }) {
+export function PatientFileView({
+  initial, role, inboxUrl, procedures, requestTypes,
+}: { initial: PatientDetail; role: Role; inboxUrl: string; procedures: Lookup[]; requestTypes: Lookup[] }) {
   const router = useRouter();
   const toast = useToast();
   const [p, setP] = useState(initial);
@@ -70,7 +74,7 @@ export function PatientFileView({ initial, role, inboxUrl }: { initial: PatientD
           </div>
           <p>
             {formatPhone(p.phone)}
-            {p.submittedAt ? ` · submitted ${formatDateTime(p.submittedAt)}` : ` · created ${formatDate(p.createdAt)}, step ${Math.min(STEP_INDEX[p.step], 4)} of 4`}
+            {p.submittedAt ? ` · submitted ${formatDateTime(p.submittedAt)}` : ` · created ${formatDate(p.createdAt)}, ${stepText(p.step)}`}
           </p>
         </div>
         <div className="actions">
@@ -153,35 +157,7 @@ export function PatientFileView({ initial, role, inboxUrl }: { initial: PatientD
         <aside className="side">
           <ReviewCard p={p} onDone={applied} />
 
-          <section className="card">
-            <div className="card-head">
-              <h2>Details</h2>
-            </div>
-            <div className="card-body">
-              <dl className="facts">
-                <dt>Name</dt>
-                <dd dir="auto">{name ?? "—"}</dd>
-                <dt>Partner</dt>
-                <dd dir="auto">{p.partnerName ?? "—"}</dd>
-                <dt>Birth date</dt>
-                <dd>{p.birthDate ? `${formatDate(p.birthDate)} (${p.age})` : "—"}</dd>
-                <dt>Procedure</dt>
-                <dd dir="auto">{p.procedure ?? "—"}</dd>
-                <dt>Request</dt>
-                <dd dir="auto">{p.requestType ?? "—"}</dd>
-                <dt>Phone</dt>
-                <dd>{formatPhone(p.phone)}</dd>
-                <dt>Created</dt>
-                <dd>{formatDateTime(p.createdAt)}</dd>
-                {p.reviewedAt && (
-                  <>
-                    <dt>Last reviewed</dt>
-                    <dd>{formatDateTime(p.reviewedAt)}</dd>
-                  </>
-                )}
-              </dl>
-            </div>
-          </section>
+          <DetailsCard p={p} name={name} manage={manage} procedures={procedures} requestTypes={requestTypes} onDone={applied} />
 
           <NoteCard p={p} onDone={applied} />
           {manage && <AccountCard p={p} onDone={applied} onCopied={toast.show} />}
@@ -238,7 +214,7 @@ function ReviewCard({ p, onDone }: { p: PatientDetail; onDone: (p: PatientDetail
         {draft ? (
           <p className="notice">
             <Icon name="clock" size={18} />
-            The patient is still filling in their request (step {Math.min(STEP_INDEX[p.step], 4)} of 4). You can review it once they submit.
+            The patient is still working on their request ({stepText(p.step)}). You can review it once they submit.
           </p>
         ) : (
           <>
@@ -293,6 +269,104 @@ function ReviewCard({ p, onDone }: { p: PatientDetail; onDone: (p: PatientDetail
           </>
         )}
       </div>
+    </section>
+  );
+}
+
+function DetailsCard({
+  p, name, manage, procedures, requestTypes, onDone,
+}: { p: PatientDetail; name: string | null; manage: boolean; procedures: Lookup[]; requestTypes: Lookup[]; onDone: (p: PatientDetail, m: string) => void }) {
+  const fromPatient = (): DetailsForm => ({
+    firstName: p.firstName ?? "",
+    lastName: p.lastName ?? "",
+    partnerName: p.partnerName ?? "",
+    birthDate: p.birthDate ?? "",
+    procedureId: p.procedureId ?? 0,
+    requestTypeId: p.requestTypeId ?? 0,
+  });
+  const missing = !p.firstName || !p.birthDate || !p.procedureId || !p.requestTypeId;
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<DetailsForm>(fromPatient);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await fetchJson<PatientDetail>(`/api/x/patients/${p.id}/profile`, { method: "PUT", json: form }), "Details saved");
+      setEditing(false);
+    } catch (err) {
+      setError((err as ClientFetchError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>Details</h2>
+        {manage && !editing && (
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              setForm(fromPatient());
+              setError(null);
+              setEditing(true);
+            }}
+          >
+            <Icon name="pen" size={16} /> Edit
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <form className="card-body" onSubmit={save}>
+          <PatientDetailsFields value={form} onChange={setForm} procedures={procedures} requestTypes={requestTypes} />
+          <ErrorLine error={error} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-primary btn-sm" disabled={busy || !detailsComplete(form)}>
+              {busy && <span className="spinner" aria-hidden />}
+              Save details
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(false)} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="card-body">
+          {missing && (
+            <p className="notice notice-warm">
+              <Icon name="info" size={18} />
+              {manage ? "Details are missing. Fill them in so the patient can submit." : "Details are missing. A manager needs to fill them in."}
+            </p>
+          )}
+          <dl className="facts">
+            <dt>Name</dt>
+            <dd dir="auto">{name ?? "—"}</dd>
+            <dt>Partner</dt>
+            <dd dir="auto">{p.partnerName ?? "—"}</dd>
+            <dt>Birth date</dt>
+            <dd>{p.birthDate ? `${formatDate(p.birthDate)} (${p.age})` : "—"}</dd>
+            <dt>Procedure</dt>
+            <dd dir="auto">{p.procedure ?? "—"}</dd>
+            <dt>Request</dt>
+            <dd dir="auto">{p.requestType ?? "—"}</dd>
+            <dt>Phone</dt>
+            <dd>{formatPhone(p.phone)}</dd>
+            <dt>Created</dt>
+            <dd>{formatDateTime(p.createdAt)}</dd>
+            {p.reviewedAt && (
+              <>
+                <dt>Last reviewed</dt>
+                <dd>{formatDateTime(p.reviewedAt)}</dd>
+              </>
+            )}
+          </dl>
+        </div>
+      )}
     </section>
   );
 }

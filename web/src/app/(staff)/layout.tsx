@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { body, display } from "@/lib/fonts";
+import { cairo } from "@/lib/fonts";
 import "@/styles/tokens.css";
 import "@/styles/staff.css";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // The staff console is its own root layout: English, left to right.
 export default function StaffRoot({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={cairo.variable}>
       <body className="s-body">{children}</body>
     </html>
   );

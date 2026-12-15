@@ -29,6 +29,10 @@ public class PatientsController(IPatientService patients) : ApiControllerBase
     [Authorize(Roles = AppRoles.AdminOrManager)]
     public async Task<IActionResult> Create(CreatePatientDto dto) => From(await patients.CreateAsync(dto, Actor));
 
+    [HttpPut("{id:int}/profile")]
+    [Authorize(Roles = AppRoles.AdminOrManager)]
+    public async Task<IActionResult> UpdateProfile(int id, PatientProfileDto dto) => From(await patients.UpdateProfileAsync(id, dto, Actor));
+
     [HttpPut("{id:int}/status")]
     public async Task<IActionResult> SetStatus(int id, SetStatusDto dto) => From(await patients.SetStatusAsync(id, dto, Actor));
 

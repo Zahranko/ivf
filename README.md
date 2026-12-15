@@ -1,7 +1,7 @@
 # IVF
 
 The IVF unit's request portal. Staff create a patient account. The patient then
-signs in on their phone and works through a guided four-step request, in Arabic.
+signs in on their phone and works through a guided three-step request, in Arabic.
 The team reviews it and replies on WhatsApp.
 
 - **`backend/`**: ASP.NET Core 10 API with clean architecture: Api → Application / Infrastructure → Domain.
@@ -21,12 +21,13 @@ The team reviews it and replies on WhatsApp.
 
 ## Patient journey
 
-1. **Sign-in (passwordless)**: the patient enters their phone number and a 6-digit code sent to it on WhatsApp, at every sign-in. Staff create the account with the number only. The sign-in page answers the same way for any number, so it never reveals who is a patient (unregistered numbers get a decoy code step that never succeeds). Template: [deploy/whatsapp/ivf_login_code.md](deploy/whatsapp/ivf_login_code.md).
-2. **Profile**: first and last name, partner name, birth date, procedure and request type (the last two come from the admin's lists).
-3. **Video**: an identity video of at most 30 seconds, recorded live in the browser. Where live recording isn't available, it falls back to the phone's camera app.
-4. **Documents**: an ID card photo, plus proof of residence or the marriage contract.
-5. **Consent**: the patient downloads the admin's PDF, prints and signs it, and uploads it (photos of the pages are merged into one PDF, or they upload a PDF), then submits.
-6. **Done**: "The team will reply on WhatsApp within N business days." N is set in General settings.
+Staff create the account with the patient's number and details: first and last name, partner name, birth date, procedure and request type (the last two come from the admin's lists). Managers can correct the details later on the patient's file. The patient never sees a details step.
+
+1. **Sign-in (passwordless)**: the patient enters their phone number and a 6-digit code sent to it on WhatsApp, at every sign-in. The sign-in page answers the same way for any number, so it never reveals who is a patient (unregistered numbers get a decoy code step that never succeeds). Template: [deploy/whatsapp/ivf_login_code.md](deploy/whatsapp/ivf_login_code.md).
+2. **Video**: an identity video of at most 30 seconds, recorded live in the browser. Where live recording isn't available, it falls back to the phone's camera app.
+3. **Documents**: an ID card photo, plus proof of residence or the marriage contract.
+4. **Consent**: the patient downloads the admin's PDF, prints and signs it, and uploads it (photos of the pages are merged into one PDF, or they upload a PDF), then submits.
+5. **Done**: "The team will reply on WhatsApp within N business days." N is set in General settings.
 
 Staff set the status to *Under review*, *Needs changes*, *Approved* or *Rejected*. *Needs changes* shows the
 staff's Arabic message on the patient's journey and reopens the consent step. Decisions are **not**
@@ -72,7 +73,7 @@ API_PROXY_SECRET=<same as ForwardedHeaders:ProxySecret>
 WHATSAPP_INBOX_URL=https://whatsapp.alamalhospitaljo.com/inbox
 ```
 
-Once you're signed in as admin, upload the consent PDF under **Settings → General**. Until a PDF is uploaded, patients can't finish step 4.
+Once you're signed in as admin, upload the consent PDF under **Settings → General**. Until a PDF is uploaded, patients can't finish the consent step.
 
 ### WhatsApp sign-in codes
 

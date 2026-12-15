@@ -10,7 +10,9 @@ namespace IVF.Application.Services.Imp;
 // The staff side of patient requests. Who may do what is decided here, not
 // only on the controller: Admin/Manager create and manage accounts; every
 // staff role reads and reviews.
-public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshTokenRepo refreshTokens, IFileStore files) : IPatientService
+public class PatientService(
+    IPatientRepo patients, IUserRepo users, IRefreshTokenRepo refreshTokens, IFileStore files,
+    ILookupRepo<Procedure> procedures, ILookupRepo<RequestType> requestTypes) : IPatientService
 {
     private static readonly RequestStatus[] StaffStatuses =
         [RequestStatus.UnderReview, RequestStatus.Approved, RequestStatus.Rejected, RequestStatus.NeedsChanges];
@@ -54,6 +56,8 @@ public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshToke
         if (phone == null) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, "Enter a valid mobile number (07XXXXXXXX or with the country code).");
         if (await patients.PhoneExistsAsync(phone) || await users.UserNameExistsAsync(phone))
             return ServiceResult<PatientDetailDto>.Fail(ResultKind.Conflict, "A patient with this number already exists.");
+        var profile = await CheckProfile(dto.FirstName, dto.LastName, dto.PartnerName, dto.BirthDate, dto.ProcedureId, dto.RequestTypeId);
+        if (profile.Error != null) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, profile.Error);
 
         var now = AppClock.Now;
         var user = new User { UserName = phone, PhoneNumber = phone, FullName = phone, IsActive = true, CreatedAt = now, LockoutEnabled = true };
@@ -66,10 +70,65 @@ public class PatientService(IPatientRepo patients, IUserRepo users, IRefreshToke
             UserId = user.Id, Phone = phone, CreatedAt = now, CreatedById = actor.UserId,
             StaffNote = string.IsNullOrWhiteSpace(dto.StaffNote) ? null : dto.StaffNote.Trim()
         };
+        Apply(patient, profile);
         await patients.AddAsync(patient);
         await patients.AddHistoryAsync(History(patient, "Created", null, actor));
         await patients.SaveChangesAsync();
         return await Reload(patient.Id, "Patient created. Send them the sign-in link on WhatsApp.");
+    }
+
+    public async Task<ServiceResult<PatientDetailDto>> UpdateProfileAsync(int id, PatientProfileDto dto, Actor actor)
+    {
+        if (!actor.CanManagePatients) return Forbidden();
+        var p = await patients.GetByIdAsync(id);
+        if (p == null) return NotFound();
+        var profile = await CheckProfile(dto.FirstName, dto.LastName, dto.PartnerName, dto.BirthDate, dto.ProcedureId, dto.RequestTypeId);
+        if (profile.Error != null) return ServiceResult<PatientDetailDto>.Fail(ResultKind.Invalid, profile.Error);
+        Apply(p, profile);
+        await patients.AddHistoryAsync(History(p, "DetailsUpdated", null, actor));
+        await patients.SaveChangesAsync();
+        return await Reload(id, "Details saved.");
+    }
+
+    private record Profile(string? Error, string First = "", string Last = "", string Partner = "", DateOnly Birth = default, Procedure? Procedure = null, RequestType? RequestType = null);
+
+    private async Task<Profile> CheckProfile(string? firstName, string? lastName, string? partnerName, DateOnly birthDate, int procedureId, int requestTypeId)
+    {
+        static string? Name(string? s, int min)
+        {
+            var v = string.Join(' ', (s ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            return v.Length >= min ? v : null;
+        }
+        var first = Name(firstName, 2);
+        var last = Name(lastName, 2);
+        var partner = Name(partnerName, 3);
+        if (first == null) return new("Enter the first name (at least 2 letters).");
+        if (last == null) return new("Enter the family name (at least 2 letters).");
+        if (partner == null) return new("Enter the partner's full name.");
+
+        var today = DateOnly.FromDateTime(AppClock.Today);
+        if (birthDate > today.AddYears(-16) || birthDate < today.AddYears(-70))
+            return new("Check the birth date (age 16 to 70).");
+
+        var procedure = await procedures.GetByIdAsync(procedureId);
+        if (procedure is not { IsActive: true }) return new("Choose a procedure from the list.");
+        var requestType = await requestTypes.GetByIdAsync(requestTypeId);
+        if (requestType is not { IsActive: true }) return new("Choose a request type from the list.");
+        return new(null, first, last, partner, birthDate, procedure, requestType);
+    }
+
+    private static void Apply(Patient p, Profile v)
+    {
+        p.FirstName = v.First;
+        p.LastName = v.Last;
+        p.PartnerName = v.Partner;
+        p.BirthDate = v.Birth;
+        p.ProcedureId = v.Procedure!.Id;
+        p.Procedure = v.Procedure;
+        p.RequestTypeId = v.RequestType!.Id;
+        p.RequestType = v.RequestType;
+        // With the details in, the patient's journey starts at the video.
+        if (p.Step < JourneyStep.Video) p.Step = JourneyStep.Video;
     }
 
     public async Task<ServiceResult<PatientDetailDto>> SetStatusAsync(int id, SetStatusDto dto, Actor actor)

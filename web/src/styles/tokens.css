@@ -7,6 +7,9 @@
 :root {
   color-scheme: light;
 
+  /* Cairo (lib/fonts.ts) sets --font-body; headings use the same family. */
+  --font-display: var(--font-body);
+
   /* Brand blue (Al Amal #0b517b / #1e7dab / #2aaade, in OKLCH) */
   --blue-950: oklch(0.22 0.055 248);
   --blue-900: oklch(0.28 0.07 246);

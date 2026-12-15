@@ -31,11 +31,8 @@ export function Rail({ name, role, awaiting }: { name: string; role: string; awa
     <aside className="rail">
       <Link href="/dashboard" className="rail-brand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" width={38} height={38} />
-        <div>
-          <b>IVF</b>
-          <span>Al Amal Hospital</span>
-        </div>
+        <img src="/alamal-logo-on-dark.webp" alt="Al Amal Hospital" width={529} height={132} />
+        <span>IVF Console</span>
       </Link>
       <nav aria-label="Main">
         <span className="rail-label">Work</span>

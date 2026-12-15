@@ -11,10 +11,10 @@
   background: var(--blue-950); color: oklch(0.86 0.02 235);
   padding: var(--space-lg) var(--space-sm) var(--space-md);
 }
-.rail-brand { display: flex; align-items: center; gap: var(--space-sm); padding: 0 var(--space-sm) var(--space-lg); text-decoration: none; color: inherit; }
-.rail-brand img { width: 38px; height: 38px; object-fit: contain; border-radius: 10px; background: oklch(0.98 0.01 230); padding: 3px; }
-.rail-brand b { display: block; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: oklch(0.98 0.01 230); line-height: 1.1; }
-.rail-brand span { font-size: 0.75rem; color: oklch(0.7 0.03 235); }
+/* The hospital's own logo (on-dark version), the console's name under it. */
+.rail-brand { display: grid; justify-items: start; gap: 6px; padding: 0 var(--space-sm) var(--space-lg); text-decoration: none; color: inherit; }
+.rail-brand img { width: 100%; max-width: 180px; height: auto; display: block; }
+.rail-brand span { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.7 0.03 235); }
 .rail nav { display: grid; gap: 2px; }
 .rail-label { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.6 0.03 235); padding: var(--space-md) var(--space-sm) var(--space-xs); }
 .rail a.nav {
@@ -210,6 +210,8 @@
   .shell { grid-template-columns: 1fr; }
   .rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
   .rail-brand { padding: 0; }
+  .rail-brand img { width: auto; height: 32px; }
+  .rail-brand span { display: none; }
   .rail nav { display: flex; flex-wrap: wrap; flex: 1; }
   .rail-label { display: none; }
   .rail-foot { margin: 0; border: 0; padding: 0; display: flex; }

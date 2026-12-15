@@ -13,8 +13,8 @@ export default async function ListsPage() {
   ]);
   return (
     <div className="lists">
-      <LookupManager title="Procedures" hint="What the patient is asking for, in step 1." path="lookups/procedures" initial={procedures} />
-      <LookupManager title="Request types" hint="The kind of request, in step 1." path="lookups/request-types" initial={requestTypes} />
+      <LookupManager title="Procedures" hint="What the patient is asking for. Chosen by staff when they create the patient." path="lookups/procedures" initial={procedures} />
+      <LookupManager title="Request types" hint="The kind of request. Chosen by staff when they create the patient." path="lookups/request-types" initial={requestTypes} />
     </div>
   );
 }

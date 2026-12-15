@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/api";
 import { STATUS_LABEL } from "@/lib/format";
 import { canManagePatients } from "@/lib/jwt";
 import { getSession } from "@/lib/session";
-import type { Paged, PatientListItem, PatientStats, RequestStatus } from "@/lib/types";
+import type { Lookup, Paged, PatientListItem, PatientStats, RequestStatus } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Patients" };
 export const dynamic = "force-dynamic";
@@ -35,9 +35,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   if (status) qs.set("status", status);
   if (q) qs.set("search", q);
 
-  const [stats, list] = await Promise.all([
+  const manage = canManagePatients(session.role);
+  const [stats, list, procedures, requestTypes] = await Promise.all([
     apiFetch<PatientStats>("/api/patients/stats"),
     apiFetch<Paged<PatientListItem>>(`/api/patients?${qs}`),
+    manage ? apiFetch<Lookup[]>("/api/lookups/procedures?activeOnly=true") : Promise.resolve([]),
+    manage ? apiFetch<Lookup[]>("/api/lookups/request-types?activeOnly=true") : Promise.resolve([]),
   ]);
 
   const count = (s: RequestStatus) => stats.byStatus.find((b) => b.status === s)?.count ?? 0;
@@ -65,7 +68,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      {canManagePatients(session.role) && <NewPatient />}
+      {manage && <NewPatient procedures={procedures} requestTypes={requestTypes} />}
 
       <section className="pipeline" aria-label="Requests by stage">
         <div className="pipeline-tabs">
@@ -113,8 +116,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <p>
               {q
                 ? "Search by first name, family name, partner name or at least 3 digits of the phone number."
-                : canManagePatients(session.role)
-                  ? "Create a patient with just their phone number. They sign in with a WhatsApp code and fill in their request from their phone."
+                : manage
+                  ? "Create a patient with their phone number and details. They sign in with a WhatsApp code and finish their request from their phone."
                   : "Patients appear here once a manager creates their account."}
             </p>
           </div>

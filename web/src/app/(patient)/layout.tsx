@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { body, display } from "@/lib/fonts";
+import { cairo } from "@/lib/fonts";
 import "@/styles/tokens.css";
 import "@/styles/patient.css";
 
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 // a phone held in one hand.
 export default function PatientRoot({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${display.variable} ${body.variable}`}>
+    <html lang="ar" dir="rtl" className={cairo.variable}>
       <body className="p-body">{children}</body>
     </html>
   );

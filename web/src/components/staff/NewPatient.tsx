@@ -4,21 +4,24 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { detailsComplete, EMPTY_DETAILS, PatientDetailsFields, type DetailsForm } from "@/components/staff/PatientDetailsFields";
 import { copyText, useToast } from "@/components/staff/Toast";
 import { ClientFetchError, fetchJson } from "@/lib/client-fetch";
 import { formatPhone, localPhone } from "@/lib/format";
 import { loginMessage } from "@/lib/passwords";
-import type { PatientDetail } from "@/lib/types";
+import type { Lookup, PatientDetail } from "@/lib/types";
 
-// Creating a patient happens in place, above the list: two fields and a note,
-// then a ready-to-paste WhatsApp message with the sign-in link. No password:
-// patients sign in with their number and a WhatsApp code.
-export function NewPatient() {
+// Creating a patient happens in place, above the list: the number, the
+// patient's details and a note, then a ready-to-paste WhatsApp message with
+// the sign-in link. No password: patients sign in with their number and a
+// WhatsApp code, and start their journey at the video.
+export function NewPatient({ procedures, requestTypes }: { procedures: Lookup[]; requestTypes: Lookup[] }) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [details, setDetails] = useState<DetailsForm>(EMPTY_DETAILS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<PatientDetail | null>(null);
@@ -26,6 +29,7 @@ export function NewPatient() {
   function reset() {
     setPhone("");
     setNote("");
+    setDetails(EMPTY_DETAILS);
     setError(null);
     setCreated(null);
   }
@@ -35,7 +39,7 @@ export function NewPatient() {
     setBusy(true);
     setError(null);
     try {
-      const patient = await fetchJson<PatientDetail>("/api/x/patients", { method: "POST", json: { phone, staffNote: note || null } });
+      const patient = await fetchJson<PatientDetail>("/api/x/patients", { method: "POST", json: { phone, ...details, staffNote: note || null } });
       setCreated(patient);
       router.refresh();
     } catch (err) {
@@ -52,7 +56,7 @@ export function NewPatient() {
       <div className="card-head">
         <div>
           <h2>New patient</h2>
-          {!open && <p className="muted" style={{ fontSize: "0.875rem" }}>Just their mobile number. They sign in with a WhatsApp code and do the rest from their phone.</p>}
+          {!open && <p className="muted" style={{ fontSize: "0.875rem" }}>Their number and details. They sign in with a WhatsApp code and add the video, documents and consent from their phone.</p>}
         </div>
         <button
           className={open ? "btn btn-ghost btn-sm" : "btn btn-primary"}
@@ -103,6 +107,10 @@ export function NewPatient() {
                   <span className="field-label">Mobile number</span>
                   <input className="input" type="tel" inputMode="tel" placeholder="07X XXX XXXX" value={phone} onChange={(e) => setPhone(e.target.value)} required />
                 </label>
+                <span />
+              </div>
+              <PatientDetailsFields value={details} onChange={setDetails} procedures={procedures} requestTypes={requestTypes} />
+              <div className="form-row">
                 <label className="field">
                   <span className="field-label">
                     Internal note <span className="muted">(optional)</span>
@@ -117,7 +125,7 @@ export function NewPatient() {
                 </p>
               )}
               <div>
-                <button className="btn btn-primary" disabled={busy || !phone.trim()}>
+                <button className="btn btn-primary" disabled={busy || !phone.trim() || !detailsComplete(details)}>
                   {busy && <span className="spinner" aria-hidden />}
                   Create patient
                 </button>

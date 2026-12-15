@@ -18,9 +18,6 @@ public class JourneyController(IJourneyService journey, ISettingsService setting
     [HttpGet]
     public async Task<IActionResult> Get() => From(await journey.GetAsync(UserId));
 
-    [HttpPut("profile")]
-    public async Task<IActionResult> SaveProfile(SaveProfileDto dto) => From(await journey.SaveProfileAsync(UserId, dto));
-
     // The file is the raw request body (streamed to disk, never buffered),
     // its name in X-File-Name. Kinds: IdentityVideo, IdCard,
     // ResidenceOrMarriage, SignedConsent.

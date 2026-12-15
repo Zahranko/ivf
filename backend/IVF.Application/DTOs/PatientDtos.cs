@@ -3,9 +3,25 @@ using IVF.Domain.Constants;
 
 namespace IVF.Application.DTOs;
 
+// Staff fill in the patient's details when they create the account; the
+// patient's journey starts at the video.
 public record CreatePatientDto(
     [Required, MaxLength(30)] string Phone,
+    [Required, MaxLength(60)] string FirstName,
+    [Required, MaxLength(60)] string LastName,
+    [Required, MaxLength(120)] string PartnerName,
+    [Required] DateOnly BirthDate,
+    [Required] int ProcedureId,
+    [Required] int RequestTypeId,
     [MaxLength(2000)] string? StaffNote);
+
+public record PatientProfileDto(
+    [Required, MaxLength(60)] string FirstName,
+    [Required, MaxLength(60)] string LastName,
+    [Required, MaxLength(120)] string PartnerName,
+    [Required] DateOnly BirthDate,
+    [Required] int ProcedureId,
+    [Required] int RequestTypeId);
 
 public record PatientListItemDto(
     int Id, string Phone, string? FirstName, string? LastName, string? PartnerName, DateOnly? BirthDate,

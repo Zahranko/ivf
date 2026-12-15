@@ -77,7 +77,7 @@ export function LookupManager({ title, hint, path, initial }: { title: string; h
         <span className="muted" style={{ fontSize: "0.875rem" }}>{items.filter((i) => i.isActive).length} shown</span>
       </div>
 
-      {items.length === 0 && <p className="empty" style={{ padding: "var(--space-xl)" }}>Nothing yet. Patients can&apos;t finish step 1 until this list has an item.</p>}
+      {items.length === 0 && <p className="empty" style={{ padding: "var(--space-xl)" }}>Nothing yet. New patients can&apos;t be created until this list has an item.</p>}
 
       <div>
         {items.map((item, i) => (

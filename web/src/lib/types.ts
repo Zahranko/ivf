@@ -5,8 +5,6 @@ export type JourneyStep = "Profile" | "Video" | "Documents" | "Consent" | "Done"
 export type FileKind = "IdentityVideo" | "IdCard" | "ResidenceOrMarriage" | "SignedConsent";
 export type StaffRole = "Admin" | "Manager" | "Employee";
 
-export type Option = { id: number; name: string };
-
 export type JourneyFile = { id: number; kind: FileKind; originalName: string; contentType: string; sizeBytes: number; uploadedAt: string };
 
 export type Journey = {
@@ -18,13 +16,11 @@ export type Journey = {
     lastName: string | null;
     partnerName: string | null;
     birthDate: string | null;
-    procedureId: number | null;
-    requestTypeId: number | null;
+    procedure: string | null;
+    requestType: string | null;
   };
   files: JourneyFile[];
   consentFormAvailable: boolean;
-  procedures: Option[];
-  requestTypes: Option[];
   submittedAt: string | null;
   replyBusinessDays: number;
   messageToPatient: string | null;

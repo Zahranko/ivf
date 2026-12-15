@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatDate, formatPhone, fullName, STATUS_LABEL, STEP_INDEX, STEP_LABEL } from "@/lib/format";
+import { formatDate, formatPhone, fullName, PATIENT_STEPS, STATUS_LABEL, STEP_INDEX, STEP_LABEL } from "@/lib/format";
 import type { PatientListItem } from "@/lib/types";
 
 // The whole row opens the file; the name stays a real link for keyboards,
@@ -11,13 +11,13 @@ export function PatientRow({ p }: { p: PatientListItem }) {
   const router = useRouter();
   const href = `/patients/${p.id}`;
   const name = fullName(p);
-  const reached = Math.min(STEP_INDEX[p.step] - 1, 4);
+  const reached = Math.min(STEP_INDEX[p.step] - 1, PATIENT_STEPS);
   return (
     <tr className="link" onClick={(e) => !(e.target as HTMLElement).closest("a") && router.push(href)}>
       <td>
         <span className="who">
           <Link href={href} dir="auto">
-            {name ?? <span className="muted">Not filled in yet</span>}
+            {name ?? <span className="muted">Details missing</span>}
           </Link>
           <small>{formatPhone(p.phone)}</small>
         </span>
@@ -33,7 +33,7 @@ export function PatientRow({ p }: { p: PatientListItem }) {
       </td>
       <td className="hide-xs">
         <span className="steps" title={p.step === "Done" ? "All steps done" : `At: ${STEP_LABEL[p.step]}`}>
-          {[0, 1, 2, 3].map((i) => (
+          {Array.from({ length: PATIENT_STEPS }, (_, i) => (
             <i key={i} data-on={i < reached ? "true" : "false"} />
           ))}
           <small className="hide-sm">{p.step === "Done" ? "Done" : STEP_LABEL[p.step]}</small>

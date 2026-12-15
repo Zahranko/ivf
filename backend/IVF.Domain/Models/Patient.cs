@@ -13,7 +13,7 @@ public class Patient
     // International digits only, e.g. 962791234567. Also the login name.
     public string Phone { get; set; } = string.Empty;
 
-    // Step 1, filled by the patient.
+    // The patient's details, entered by staff when they create the account.
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
     public string? PartnerName { get; set; }

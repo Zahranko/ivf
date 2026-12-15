@@ -1,6 +1,6 @@
 namespace IVF.Domain.Models;
 
-// The admin-managed lists patients choose from in step 1.
+// The admin-managed lists staff choose from when they create a patient.
 public abstract class LookupItem
 {
     public int Id { get; set; }

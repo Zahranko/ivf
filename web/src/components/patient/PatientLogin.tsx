@@ -59,11 +59,8 @@ export function Brand() {
   return (
     <span className="p-brand">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" width={40} height={40} />
-      <span className="p-brand-name">
-        <b>أطفال الأنابيب</b>
-        <span>مستشفى الأمل</span>
-      </span>
+      <img src="/alamal-logo.webp" alt="مستشفى الأمل" width={529} height={132} />
+      <span className="p-brand-tag">أطفال الأنابيب</span>
     </span>
   );
 }

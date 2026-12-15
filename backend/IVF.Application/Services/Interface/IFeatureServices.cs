@@ -20,6 +20,7 @@ public interface IPatientService
     Task<PatientStatsDto> GetStatsAsync();
     Task<ServiceResult<PatientDetailDto>> GetAsync(int id);
     Task<ServiceResult<PatientDetailDto>> CreateAsync(CreatePatientDto dto, Actor actor);
+    Task<ServiceResult<PatientDetailDto>> UpdateProfileAsync(int id, PatientProfileDto dto, Actor actor);
     Task<ServiceResult<PatientDetailDto>> SetStatusAsync(int id, SetStatusDto dto, Actor actor);
     Task<ServiceResult<PatientDetailDto>> SetStaffNoteAsync(int id, string? note, Actor actor);
     Task<ServiceResult<PatientDetailDto>> ResetDeviceAsync(int id, Actor actor);
@@ -30,7 +31,6 @@ public interface IPatientService
 public interface IJourneyService
 {
     Task<ServiceResult<JourneyDto>> GetAsync(string userId);
-    Task<ServiceResult<JourneyDto>> SaveProfileAsync(string userId, SaveProfileDto dto);
     Task<ServiceResult<JourneyDto>> UploadAsync(string userId, PatientFileKind kind, Stream content, string? fileName, long? length, CancellationToken ct);
     Task<ServiceResult<JourneyDto>> SubmitAsync(string userId);
     Task<ServiceResult<FileStreamResult>> OpenOwnFileAsync(string userId, int fileId);

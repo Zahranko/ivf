@@ -4,7 +4,8 @@ import { PatientFileView } from "@/components/staff/PatientFileView";
 import { ApiError, apiFetch } from "@/lib/api";
 import { formatPhone, fullName } from "@/lib/format";
 import { getSession } from "@/lib/session";
-import type { PatientDetail } from "@/lib/types";
+import { canManagePatients } from "@/lib/jwt";
+import type { Lookup, PatientDetail } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -26,5 +27,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const patient = await load((await params).id);
   const session = (await getSession())!;
-  return <PatientFileView initial={patient} role={session.role} inboxUrl={process.env.WHATSAPP_INBOX_URL ?? "https://whatsapp.alamalhospitaljo.com/inbox"} />;
+  // Managers can edit the details, so they get the lists (inactive included:
+  // an existing patient may still hold one).
+  const manage = canManagePatients(session.role);
+  const [procedures, requestTypes] = manage
+    ? await Promise.all([apiFetch<Lookup[]>("/api/lookups/procedures"), apiFetch<Lookup[]>("/api/lookups/request-types")])
+    : ([[], []] as [Lookup[], Lookup[]]);
+  return (
+    <PatientFileView
+      initial={patient}
+      role={session.role}
+      inboxUrl={process.env.WHATSAPP_INBOX_URL ?? "https://whatsapp.alamalhospitaljo.com/inbox"}
+      procedures={procedures}
+      requestTypes={requestTypes}
+    />
+  );
 }

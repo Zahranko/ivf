@@ -13,14 +13,21 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
 };
 
 export const STEP_LABEL: Record<JourneyStep, string> = {
-  Profile: "Details",
+  Profile: "Details missing",
   Video: "Video",
   Documents: "Documents",
   Consent: "Consent",
   Done: "Done",
 };
 
-export const STEP_INDEX: Record<JourneyStep, number> = { Profile: 1, Video: 2, Documents: 3, Consent: 4, Done: 5 };
+// The patient's own steps (staff enter the details, so "Profile" is step 0:
+// an account still waiting for them).
+export const STEP_INDEX: Record<JourneyStep, number> = { Profile: 0, Video: 1, Documents: 2, Consent: 3, Done: 4 };
+export const PATIENT_STEPS = 3;
+
+export function stepText(step: JourneyStep): string {
+  return step === "Profile" ? "details missing" : `step ${Math.min(STEP_INDEX[step], PATIENT_STEPS)} of ${PATIENT_STEPS}`;
+}
 
 export const FILE_LABEL: Record<FileKind, string> = {
   IdentityVideo: "Identity video",

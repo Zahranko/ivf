@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Cells } from "@/components/Cells";
 import { Icon, type IconName } from "@/components/Icon";
 import { Brand } from "@/components/patient/PatientLogin";
@@ -10,22 +10,27 @@ import { prepareImage, toJpeg, type Jpeg } from "@/lib/images";
 import { imagesToPdf } from "@/lib/pdf";
 import type { FileKind, Journey as JourneyData, JourneyFile, JourneyStep } from "@/lib/types";
 
-const STEP_NO: Record<JourneyStep, number> = { Profile: 1, Video: 2, Documents: 3, Consent: 4, Done: 5 };
-const STATIONS = ["بياناتكم", "الفيديو", "المستندات", "الموافقة"];
+// Staff enter the patient's details when they create the account, so the
+// patient's own journey is three steps. "Profile" only remains for an account
+// whose details staff haven't filled in yet: the patient waits for them.
+const STEP_NO: Record<JourneyStep, number> = { Profile: 0, Video: 1, Documents: 2, Consent: 3, Done: 4 };
+const STATIONS = ["الفيديو", "المستندات", "الموافقة"];
+const STEPS = STATIONS.length;
 const DOWN = "تعذّر الاتصال. تحققوا من الإنترنت وحاولوا مرة أخرى.";
 
-type View = 1 | 2 | 3 | 4 | "done";
+type View = 1 | 2 | 3 | "done";
 
 export function Journey({ initial }: { initial: JourneyData }) {
   const [journey, setJourney] = useState(initial);
   const reached = STEP_NO[journey.step];
-  const [view, setView] = useState<View>(initial.canEdit ? (Math.min(STEP_NO[initial.step], 4) as View) : "done");
+  const [view, setView] = useState<View>(initial.canEdit ? (Math.max(1, Math.min(STEP_NO[initial.step], STEPS)) as View) : "done");
+  const waiting = journey.canEdit && journey.step === "Profile";
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const top = useRef<HTMLDivElement>(null);
 
   function go(next: View) {
-    const n = next === "done" ? 5 : next;
-    const c = view === "done" ? 5 : view;
+    const n = next === "done" ? STEPS + 1 : next;
+    const c = view === "done" ? STEPS + 1 : view;
     setDir(n >= c ? "fwd" : "back");
     setView(next);
   }
@@ -53,7 +58,9 @@ export function Journey({ initial }: { initial: JourneyData }) {
         </button>
       </header>
 
-      {view === "done" ? (
+      {waiting ? (
+        <Waiting />
+      ) : view === "done" ? (
         <Done journey={journey} />
       ) : (
         <div className="j-main">
@@ -69,18 +76,17 @@ export function Journey({ initial }: { initial: JourneyData }) {
             </p>
           )}
 
-          {view === 1 && <ProfileStep key="1" dir={dir} journey={journey} onSaved={(j) => (updated(j), go(2))} />}
-          {view === 2 && <VideoStep key="2" dir={dir} file={files.get("IdentityVideo")} onUploaded={updated} onNext={() => go(3)} onBack={() => go(1)} />}
-          {view === 3 && <DocumentsStep key="3" dir={dir} files={files} onUploaded={updated} onNext={() => go(4)} onBack={() => go(2)} />}
-          {view === 4 && (
+          {view === 1 && <VideoStep key="1" dir={dir} file={files.get("IdentityVideo")} onUploaded={updated} onNext={() => go(2)} />}
+          {view === 2 && <DocumentsStep key="2" dir={dir} files={files} onUploaded={updated} onNext={() => go(3)} onBack={() => go(1)} />}
+          {view === 3 && (
             <ConsentStep
-              key="4"
+              key="3"
               dir={dir}
               journey={journey}
               file={files.get("SignedConsent")}
               onUploaded={updated}
               onSubmitted={(j) => (updated(j), go("done"))}
-              onBack={() => go(3)}
+              onBack={() => go(2)}
             />
           )}
         </div>
@@ -95,7 +101,7 @@ function Path({ current, reached, onGo }: { current: number; reached: number; on
   return (
     <nav className="path" aria-label="خطوات الطلب">
       <div className="path-line" aria-hidden>
-        <i style={{ ["--progress" as string]: (Math.min(reached, 4) - 1) / 3 }} />
+        <i style={{ ["--progress" as string]: (Math.min(Math.max(reached, 1), STEPS) - 1) / (STEPS - 1) }} />
       </div>
       <ol>
         {STATIONS.map((label, i) => {
@@ -127,7 +133,7 @@ function Path({ current, reached, onGo }: { current: number; reached: number; on
 function StepHead({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
   return (
     <div className="step-head">
-      <span className="step-kicker">الخطوة {n} من 4</span>
+      <span className="step-kicker">الخطوة {n} من {STEPS}</span>
       <h1>{title}</h1>
       {children && <p>{children}</p>}
     </div>
@@ -162,121 +168,9 @@ function ErrorNote({ message }: { message: string | null }) {
 
 /* ------------------------------ Step 1 ------------------------------ */
 
-function ProfileStep({ dir, journey, onSaved }: { dir: string; journey: JourneyData; onSaved: (j: JourneyData) => void }) {
-  const p = journey.profile;
-  const [form, setForm] = useState({
-    firstName: p.firstName ?? "",
-    lastName: p.lastName ?? "",
-    partnerName: p.partnerName ?? "",
-    birthDate: p.birthDate ?? "",
-    procedureId: p.procedureId ?? 0,
-    requestTypeId: p.requestTypeId ?? 0,
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
-
-  const today = new Date();
-  const maxBirth = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate()).toISOString().slice(0, 10);
-  const minBirth = new Date(today.getFullYear() - 70, today.getMonth(), today.getDate()).toISOString().slice(0, 10);
-
-  const complete =
-    form.firstName.trim().length >= 2 &&
-    form.lastName.trim().length >= 2 &&
-    form.partnerName.trim().length >= 3 &&
-    !!form.birthDate &&
-    form.procedureId > 0 &&
-    form.requestTypeId > 0;
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    if (!complete || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      onSaved(await fetchJson<JourneyData>("/api/x/journey/profile", { method: "PUT", json: form }, DOWN));
-    } catch (err) {
-      setError((err as ClientFetchError).message || DOWN);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="step" data-dir={dir} onSubmit={save} noValidate>
-      <StepHead n={1} title="عرّفونا بكم">
-        اكتبوا الأسماء كما تظهر في الهوية، ثم اختاروا الإجراء ونوع الطلب.
-      </StepHead>
-
-      <div className="p-card p-form">
-        <div className="grid-2">
-          <label className="field">
-            <span className="field-label">الاسم الأول</span>
-            <input className="input" autoComplete="given-name" value={form.firstName} onChange={(e) => set("firstName", e.target.value)} maxLength={60} />
-          </label>
-          <label className="field">
-            <span className="field-label">اسم العائلة</span>
-            <input className="input" autoComplete="family-name" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} maxLength={60} />
-          </label>
-        </div>
-        <label className="field">
-          <span className="field-label">اسم الزوج / الزوجة الكامل</span>
-          <input className="input" value={form.partnerName} onChange={(e) => set("partnerName", e.target.value)} maxLength={120} />
-        </label>
-        <label className="field">
-          <span className="field-label">تاريخ الميلاد</span>
-          <input
-            className="input"
-            type="date"
-            value={form.birthDate}
-            min={minBirth}
-            max={maxBirth}
-            onChange={(e) => set("birthDate", e.target.value)}
-            autoComplete="bday"
-          />
-        </label>
-      </div>
-
-      <fieldset className="fieldset">
-        <legend>الإجراء المطلوب</legend>
-        <div className="choices">
-          {journey.procedures.map((o) => (
-            <div className="choice" key={o.id}>
-              <input type="radio" name="procedure" id={`proc-${o.id}`} checked={form.procedureId === o.id} onChange={() => set("procedureId", o.id)} />
-              <label htmlFor={`proc-${o.id}`}>{o.name}</label>
-            </div>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="fieldset">
-        <legend>نوع الطلب</legend>
-        <div className="choices">
-          {journey.requestTypes.map((o) => (
-            <div className="choice" key={o.id}>
-              <input type="radio" name="request" id={`req-${o.id}`} checked={form.requestTypeId === o.id} onChange={() => set("requestTypeId", o.id)} />
-              <label htmlFor={`req-${o.id}`}>{o.name}</label>
-            </div>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="j-actions">
-        <ErrorNote message={error} />
-        <button className="btn btn-primary btn-block p-submit" disabled={!complete || busy}>
-          {busy && <span className="spinner" aria-hidden />}
-          حفظ ومتابعة
-          {!busy && <Icon name="arrowEnd" size={18} />}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/* ------------------------------ Step 2 ------------------------------ */
-
 function VideoStep({
-  dir, file, onUploaded, onNext, onBack,
-}: { dir: string; file?: JourneyFile; onUploaded: (j: JourneyData) => void; onNext: () => void; onBack: () => void }) {
+  dir, file, onUploaded, onNext,
+}: { dir: string; file?: JourneyFile; onUploaded: (j: JourneyData) => void; onNext: () => void }) {
   const [mode, setMode] = useState<"intro" | "camera" | "review">("intro");
   const [clip, setClip] = useState<{ blob: Blob; name: string; url: string } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -315,7 +209,7 @@ function VideoStep({
   if (mode === "review" && clip) {
     return (
       <div className="step" data-dir={dir}>
-        <StepHead n={2} title="شاهدوا الفيديو قبل إرساله">
+        <StepHead n={1} title="شاهدوا الفيديو قبل إرساله">
           تأكدوا أن الوجه واضح، والصوت مسموع، والهوية ظاهرة.
         </StepHead>
         <div className="rec" style={{ aspectRatio: "auto" }}>
@@ -349,7 +243,7 @@ function VideoStep({
 
   return (
     <div className="step" data-dir={dir}>
-      <StepHead n={2} title="فيديو قصير لإثبات الهوية">
+      <StepHead n={1} title="فيديو قصير لإثبات الهوية">
         فيديو واحد مدته {MAX_SECONDS} ثانية كحدّ أقصى، بالكاميرا الأمامية.
       </StepHead>
 
@@ -392,21 +286,16 @@ function VideoStep({
             </button>
           </>
         ) : (
-          <>
-            <button className="btn btn-primary btn-block p-submit" onClick={() => setMode("camera")}>
-              <Icon name="video" size={18} /> ابدأ التصوير
-            </button>
-            <button className="btn btn-ghost btn-block" onClick={onBack}>
-              <Icon name="arrowStart" size={18} /> رجوع
-            </button>
-          </>
+          <button className="btn btn-primary btn-block p-submit" onClick={() => setMode("camera")}>
+            <Icon name="video" size={18} /> ابدأ التصوير
+          </button>
         )}
       </div>
     </div>
   );
 }
 
-/* ------------------------------ Step 3 ------------------------------ */
+/* ------------------------------ Step 2 ------------------------------ */
 
 function DocumentsStep({
   dir, files, onUploaded, onNext, onBack,
@@ -414,7 +303,7 @@ function DocumentsStep({
   const ready = files.has("IdCard") && files.has("ResidenceOrMarriage");
   return (
     <div className="step" data-dir={dir}>
-      <StepHead n={3} title="صور المستندات">
+      <StepHead n={2} title="صور المستندات">
         صوّروا كل مستند على سطح داكن، بحيث تظهر الزوايا الأربع والكتابة واضحة بدون انعكاس.
       </StepHead>
 
@@ -447,6 +336,7 @@ function DocTile({
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -473,13 +363,15 @@ function DocTile({
 
   return (
     <section className="tile" aria-label={title}>
-      <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+      {/* Opened by the <label>s below, never by input.click(): iOS Safari won't
+          open a picker for a display:none input. */}
+      <input ref={input} id={inputId} className="file-input" type="file" accept="image/*,application/pdf,.pdf" disabled={progress !== null} onChange={(e) => void pick(e.target.files?.[0])} />
       <div className="tile-title">
         <h3>{title}</h3>
         {file && progress === null && (
-          <button className="btn btn-ghost btn-sm" onClick={() => input.current?.click()}>
+          <label className="btn btn-ghost btn-sm" htmlFor={inputId}>
             <Icon name="rotate" size={16} /> استبدال
-          </button>
+          </label>
         )}
       </div>
 
@@ -511,20 +403,20 @@ function DocTile({
           </span>
         </div>
       ) : (
-        <button type="button" className="tile-empty" onClick={() => input.current?.click()}>
+        <label className="tile-empty" htmlFor={inputId}>
           <span className="ico">
             <Icon name={icon} size={26} />
           </span>
           <b>التقطوا صورة أو اختاروا ملفاً</b>
           <small>{hint}</small>
-        </button>
+        </label>
       )}
       <ErrorNote message={error} />
     </section>
   );
 }
 
-/* ------------------------------ Step 4 ------------------------------ */
+/* ------------------------------ Step 3 ------------------------------ */
 
 type Page = Jpeg & { url: string };
 
@@ -546,6 +438,8 @@ function ConsentStep({
   const [replace, setReplace] = useState(!file);
   const camera = useRef<HTMLInputElement>(null);
   const pdfInput = useRef<HTMLInputElement>(null);
+  const cameraId = useId();
+  const pdfId = useId();
 
   useEffect(() => () => pages.forEach((p) => URL.revokeObjectURL(p.url)), [pages]);
 
@@ -593,7 +487,7 @@ function ConsentStep({
 
   return (
     <div className="step" data-dir={dir}>
-      <StepHead n={4} title="نموذج الموافقة">
+      <StepHead n={3} title="نموذج الموافقة">
         الخطوة الأخيرة: نموذج ورقي يُطبع ويوقَّع ثم يُرفع هنا.
       </StepHead>
 
@@ -618,8 +512,19 @@ function ConsentStep({
       )}
 
       <section className="tile" aria-label="النموذج الموقّع">
-        <input ref={camera} type="file" accept="image/*" multiple hidden onChange={(e) => void addPages(e.target.files)} />
-        <input ref={pdfInput} type="file" accept="application/pdf" hidden onChange={(e) => e.target.files?.[0] && void send(e.target.files[0], e.target.files[0].name)} />
+        {/* Opened by <label>s, not input.click(): iOS Safari won't open a picker for a display:none input. */}
+        <input ref={camera} id={cameraId} className="file-input" type="file" accept="image/*" multiple onChange={(e) => void addPages(e.target.files)} />
+        <input
+          ref={pdfInput}
+          id={pdfId}
+          className="file-input"
+          type="file"
+          accept="application/pdf,.pdf"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void send(f, f.name || "signed-consent.pdf");
+          }}
+        />
         <div className="tile-title">
           <h3>النموذج بعد التوقيع</h3>
           {file && !replace && !uploading && (
@@ -664,19 +569,19 @@ function ConsentStep({
                   </button>
                 </div>
               ))}
-              <button type="button" className="page-add" onClick={() => camera.current?.click()}>
+              <label className="page-add" htmlFor={cameraId}>
                 <Icon name="camera" size={24} />
                 {pages.length ? "صفحة أخرى" : "صوّروا الصفحة 1"}
-              </button>
+              </label>
             </div>
             {pages.length > 0 ? (
               <button className="btn btn-primary btn-block" onClick={async () => send(await imagesToPdf(pages), "signed-consent.pdf")}>
                 <Icon name="upload" size={18} /> رفع {pages.length === 1 ? "الصفحة" : `${pages.length} صفحات`}
               </button>
             ) : (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => pdfInput.current?.click()} style={{ justifySelf: "start" }}>
+              <label className="btn btn-ghost btn-sm" htmlFor={pdfId} style={{ justifySelf: "start" }}>
                 <Icon name="file" size={16} /> لديّ ملف PDF ممسوح ضوئياً
-              </button>
+              </label>
             )}
           </>
         )}
@@ -698,6 +603,28 @@ function ConsentStep({
           <Icon name="arrowStart" size={18} /> رجوع
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Waiting ------------------------------ */
+
+// An account created before staff entered the patient's details.
+function Waiting() {
+  return (
+    <div className="success">
+      <div className="bloom" aria-hidden>
+        <i />
+        <i />
+        <i />
+        <Cells size={150} />
+      </div>
+      <h1>نجهّز ملفكم</h1>
+      <p>يستكمل فريق أطفال الأنابيب بياناتكم الآن. عودوا إلى هذه الصفحة بعد قليل لتصوير الفيديو ورفع المستندات.</p>
+      <p className="notice">
+        <Icon name="chat" size={18} />
+        لأي استفسار، تواصلوا مع الفريق عبر واتساب على هذا الرقم.
+      </p>
     </div>
   );
 }

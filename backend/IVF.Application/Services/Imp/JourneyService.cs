@@ -10,8 +10,7 @@ namespace IVF.Application.Services.Imp;
 // The patient's own request, always found from their token (no id travels in
 // a route). Arabic messages: the patient reads them.
 public class JourneyService(
-    IPatientRepo patients, ILookupRepo<Procedure> procedures, ILookupRepo<RequestType> requestTypes,
-    IFileStore files, ISettingsService settings) : IJourneyService
+    IPatientRepo patients, IFileStore files, ISettingsService settings) : IJourneyService
 {
     private static readonly PatientFileKind[] Required =
         [PatientFileKind.IdentityVideo, PatientFileKind.IdCard, PatientFileKind.ResidenceOrMarriage, PatientFileKind.SignedConsent];
@@ -20,42 +19,6 @@ public class JourneyService(
     {
         var p = await patients.GetByUserIdAsync(userId, withFiles: true);
         return p == null ? Missing() : ServiceResult<JourneyDto>.Ok(await ToDto(p));
-    }
-
-    public async Task<ServiceResult<JourneyDto>> SaveProfileAsync(string userId, SaveProfileDto dto)
-    {
-        var p = await patients.GetByUserIdAsync(userId, withFiles: true);
-        if (p == null) return Missing();
-        if (!CanEdit(p)) return Locked();
-
-        string? Name(string? s, int min) { var v = Collapse(s); return v.Length >= min ? v : null; }
-        var first = Name(dto.FirstName, 2);
-        var last = Name(dto.LastName, 2);
-        var partner = Name(dto.PartnerName, 3);
-        if (first == null) return Invalid("اكتب الاسم الأول (حرفان على الأقل).");
-        if (last == null) return Invalid("اكتب اسم العائلة (حرفان على الأقل).");
-        if (partner == null) return Invalid("اكتب اسم الزوج / الزوجة كاملاً.");
-
-        var today = DateOnly.FromDateTime(AppClock.Today);
-        if (dto.BirthDate > today.AddYears(-16) || dto.BirthDate < today.AddYears(-70))
-            return Invalid("تأكد من تاريخ الميلاد.");
-
-        var procedure = await procedures.GetByIdAsync(dto.ProcedureId);
-        if (procedure is not { IsActive: true }) return Invalid("اختر الإجراء من القائمة.");
-        var requestType = await requestTypes.GetByIdAsync(dto.RequestTypeId);
-        if (requestType is not { IsActive: true }) return Invalid("اختر نوع الطلب من القائمة.");
-
-        p.FirstName = first;
-        p.LastName = last;
-        p.PartnerName = partner;
-        p.BirthDate = dto.BirthDate;
-        p.ProcedureId = procedure.Id;
-        p.Procedure = procedure;
-        p.RequestTypeId = requestType.Id;
-        p.RequestType = requestType;
-        if (p.Step < JourneyStep.Video) p.Step = JourneyStep.Video;
-        await patients.SaveChangesAsync();
-        return ServiceResult<JourneyDto>.Ok(await ToDto(p));
     }
 
     public async Task<ServiceResult<JourneyDto>> UploadAsync(string userId, PatientFileKind kind, Stream content, string? fileName, long? length, CancellationToken ct)
@@ -126,7 +89,7 @@ public class JourneyService(
         if (p == null) return Missing();
         if (!CanEdit(p)) return Locked();
         if (p.FirstName == null || p.BirthDate == null || p.ProcedureId == null || p.RequestTypeId == null)
-            return Invalid("أكمل بياناتك في الخطوة الأولى.");
+            return Invalid("بياناتكم غير مكتملة بعد. تواصلوا مع فريق أطفال الأنابيب.");
         var has = p.Files.Where(f => f.ReplacedAt == null).Select(f => f.Kind).ToHashSet();
         var missing = Required.FirstOrDefault(k => !has.Contains(k));
         if (missing != 0) return Invalid(missing switch
@@ -162,20 +125,12 @@ public class JourneyService(
 
     private async Task<JourneyDto> ToDto(Patient p)
     {
-        var procs = await procedures.GetAllAsync(activeOnly: true);
-        var types = await requestTypes.GetAllAsync(activeOnly: true);
-        // A patient whose choice was since deactivated still sees it.
-        if (p.Procedure != null && procs.All(x => x.Id != p.Procedure.Id)) procs.Add(p.Procedure);
-        if (p.RequestType != null && types.All(x => x.Id != p.RequestType.Id)) types.Add(p.RequestType);
-
         return new JourneyDto(
             p.Step, p.Status, CanEdit(p),
-            new JourneyProfileDto(p.FirstName, p.LastName, p.PartnerName, p.BirthDate, p.ProcedureId, p.RequestTypeId),
+            new JourneyProfileDto(p.FirstName, p.LastName, p.PartnerName, p.BirthDate, p.Procedure?.NameAr, p.RequestType?.NameAr),
             p.Files.Where(f => f.ReplacedAt == null).OrderBy(f => f.Kind)
                 .Select(f => new JourneyFileDto(f.Id, f.Kind, f.OriginalName, f.ContentType, f.SizeBytes, f.UploadedAt)).ToList(),
             await settings.HasConsentFormAsync(),
-            procs.Select(x => new JourneyOptionDto(x.Id, x.NameAr)).ToList(),
-            types.Select(x => new JourneyOptionDto(x.Id, x.NameAr)).ToList(),
             p.SubmittedAt,
             await settings.GetReplyBusinessDaysAsync(),
             p.Status == RequestStatus.NeedsChanges ? p.MessageToPatient : null);
@@ -198,7 +153,6 @@ public class JourneyService(
         return baseName + ext;
     }
 
-    private static string Collapse(string? s) => string.Join(' ', (s ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private static ServiceResult<JourneyDto> Invalid(string m) => ServiceResult<JourneyDto>.Fail(ResultKind.Invalid, m);
     private static ServiceResult<JourneyDto> Missing() => ServiceResult<JourneyDto>.Fail(ResultKind.NotFound, "لم يتم العثور على ملفك.");

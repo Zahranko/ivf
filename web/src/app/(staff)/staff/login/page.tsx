@@ -12,11 +12,8 @@ export default async function StaffLogin({ searchParams }: { searchParams: Promi
       <section className="split-art">
         <div className="rail-brand" style={{ padding: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" width={38} height={38} />
-          <div>
-            <b>IVF Console</b>
-            <span>Al Amal Hospital</span>
-          </div>
+          <img src="/alamal-logo-on-dark.webp" alt="Al Amal Hospital" width={529} height={132} />
+          <span>IVF Console</span>
         </div>
         <div>
           <Cells size={150} className="hide-sm" />
